@@ -1,0 +1,11 @@
+{
+  "name": "realvol",
+  "private": true,
+  "description": "How much of Solana's trending volume is real?",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@vercel/og": "^0.6.8"
+  }
+}

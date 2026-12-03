@@ -4,7 +4,7 @@
 
 RealVol re-ranks Solana trending pools by real volume, splitting each pool's 24h volume into organic, round-trip, concentrated and flagged trades. Built for the Long Tail hackathon (CoinGecko API × Superteam), Analytics, Data & Media track.
 
-> Work in progress: Volume X-ray is live; leaderboard and daily report card are next. The full README (setup, how CoinGecko API is used, how Solana is used, screenshots) comes with the working product.
+> Work in progress: realness leaderboard, Volume X-ray and share cards are live. The full README (setup, how CoinGecko API is used, how Solana is used, screenshots) comes with the working product.
 
 ## Volume X-ray
 
@@ -20,6 +20,14 @@ Real volume = total − round-trip − flagged.
 **Sampling:** the last 24h is split into 12 two-hour windows, fetched in parallel from `/onchain/networks/solana/pools/{pool}/trades/range` (300 trades per page, one page per window per round; windows that finish early hand their page budget to busier ones, up to 60 pages per X-ray). Quiet pools are covered completely; busy pools get an even sample across the whole day. The page shows how much of the reported 24h volume was analysed.
 
 `GET /api/trending` lists Solana trending pools from `/onchain/networks/solana/trending_pools`.
+
+## Realness leaderboard
+
+`GET /api/leaderboard` X-rays all 20 Solana trending pools (up to 12 pages of trades each), then ranks them by the share of volume that's real. Wallets that round-trip in 5+ trending pools on the same day are labelled arbitrage-like and are not counted as round-trip: arbitrage keeps prices in line rather than faking demand.
+
+## Share cards
+
+`GET /api/card` renders today's report card as a 1200×675 PNG (also the site's link preview on X). `GET /api/card?address=…` renders one token's X-ray card. Built with `@vercel/og`; fonts in `fonts/` are Archivo Black and Inter (SIL Open Font License).
 
 ## Data test (Step 1)
 
