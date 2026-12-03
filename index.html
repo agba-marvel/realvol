@@ -281,7 +281,7 @@ function renderBoard(j) {
     el("p", { class: "headline" }, `${s.heavyRoundTrip} of the top ${s.pools} trending Solana pools had at least a quarter of their volume going round-trip.`),
     el("p", { class: "sub2" }, drop && drop.rankChange < 0 ? `${drop.name.replace(/ \/ SOL$/, "")} is trending #${drop.trendingRank} but ranks #${drop.realRank} for real volume. ` : "",
       "Tap any pool for its full X-ray."),
-    shareButton("Share today's report card", "/api/card",
+    ...shareButton("Share today's report card", "/api/card",
       `${s.heavyRoundTrip} of the top ${s.pools} trending Solana pools had a quarter or more of their volume going round-trip today.`, "https://realvol.vercel.app"));
   const nameCount = {}, nameDexCount = {};
   j.pools.forEach((r) => { nameCount[r.name] = (nameCount[r.name] || 0) + 1; const k = r.name + "|" + r.dex; nameDexCount[k] = (nameDexCount[k] || 0) + 1; });
