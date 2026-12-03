@@ -54,7 +54,7 @@ Decisions that came from the data, not guesses:
 
 **Honesty rules.** Round-trip volume is a *wash-trading signal, not proof*. Bots that spread their trades across many wallets will be missed, so the suspicious share is a **minimum** and the real share is an upper bound. The rules are printed on every X-ray.
 
-**Coverage.** Busy pools can have more trades than RealVol reads, so the last 24 hours are split into 12 two-hour windows and read evenly. Quiet pools are read in full; busy ones get a sample from every part of the day. Each X-ray shows what percentage of the reported 24h volume was analysed.
+**Coverage.** Busy pools can have more trades than RealVol reads, so the last 24 hours are split into 12 two-hour windows and read evenly. A shallow read undercounts round-trip (smaller bots don't reach 5 buys and 5 sells in the sample), which is why the most suspicious pools on the leaderboard get the same deep read as an X-ray. Quiet pools are read in full; busy ones get a sample from every part of the day. Each X-ray shows what percentage of the reported 24h volume was analysed.
 
 ## How CoinGecko API is used
 
@@ -68,7 +68,7 @@ CoinGecko's onchain (GeckoTerminal) data is the whole product: every number on t
 | `GET /onchain/networks/solana/pools/{pool}/trades/range` | The core data: every trade in a time window with the sender wallet (`tx_from_address`), `kind` (buy/sell), `volume_in_usd`, `block_timestamp` and `is_anomalous`. Read with `per_page=300`, `include_anomalous=true` and `cursor` paging. |
 | `GET /onchain/networks/solana/pools/{pool}/trades` (`trading_period=1d`) | Used once by `/api/compare` to check that `/trades/range` returns the same trades, including sub-$1 ones. It does. |
 
-**Call budget and caching.** The leaderboard reads up to 12 pages per pool across 20 pools, 4 pools at a time (about 240 calls), and is cached for 20 minutes. An X-ray reads up to 60 pages and is cached for 15 minutes. Both use Vercel's CDN cache (`s-maxage`) plus an in-memory cache, and 429 responses are retried with backoff. "Data by CoinGecko API" is shown on the page and on every share card.
+**Call budget and caching.** The leaderboard reads up to 12 pages per pool across 20 pools, 4 pools at a time (about 240 calls). The (up to) 4 pools that look most round-trip are then read on to 60 pages, the same depth as an X-ray, so the leaderboard, the share card and the X-ray agree on the pools people share (at most about 190 more calls). It is cached for 20 minutes. An X-ray reads up to 60 pages and is cached for 15 minutes. Both use Vercel's CDN cache (`s-maxage`) plus an in-memory cache, and 429 responses are retried with backoff. "Data by CoinGecko API" is shown on the page and on every share card.
 
 ## How Solana is used
 
