@@ -7,6 +7,18 @@ const cache = new Map(); // warm-instance cache; the CDN cache below does most o
 const TTL = 15 * 60 * 1000;
 const clampInt = (v, min, max, def) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
 
+// Wallets the leaderboard found round-tripping in many trending pools (arbitrage-like).
+// Read from the cached leaderboard; if it isn't ready within a few seconds, carry on without it.
+async function arbitrageMap(req) {
+  try {
+    const host = req.headers["x-forwarded-host"] || req.headers.host;
+    const r = await fetch(`https://${host}/api/leaderboard`, { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return new Map((j.arbitrageWallets || []).map((w) => [w.address, w.pools]));
+  } catch { return null; }
+}
+
 module.exports = async (req, res) => {
   const q = req.query || {};
   const address = String(q.address || "").trim();
@@ -20,9 +32,11 @@ module.exports = async (req, res) => {
     if (hit && Date.now() - hit.at < TTL) { res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=600"); return res.status(200).json(hit.body); }
 
     const started = Date.now();
+    const arbP = arbitrageMap(req);
     const { pool, input, otherPools } = await resolvePool(address);
     const sample = await sampleTrades(pool.address, { windows: 12, pageBudget });
-    const { roundTripList, ...metrics } = analyse(sample.trades, { minSide, topN: 5 });
+    const arbitrage = await arbP;
+    const { roundTripList, ...metrics } = analyse(sample.trades, { minSide, topN: 5, arbitrage });
 
     const body = {
       input: { address, type: input, otherPools: otherPools || 0 },
@@ -37,6 +51,7 @@ module.exports = async (req, res) => {
         ms: Date.now() - started,
       },
       metrics,
+      arbitrageCheck: arbitrage ? "applied" : "unavailable",
       generatedAt: new Date().toISOString(),
       attribution: "Data by CoinGecko API",
     };
