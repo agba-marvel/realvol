@@ -118,7 +118,7 @@ h2{font:700 20px/1.2 var(--display);margin:30px 0 4px}
 .w{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--rule)}
 .w a{font-weight:600}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;margin-left:6px;vertical-align:1px}
-.tag.rt{background:var(--rt-bg);color:var(--rt-fg)}.tag.one{background:var(--one-bg);color:var(--one-fg)}
+.tag.rt{background:var(--rt-bg);color:var(--rt-fg)}.tag.arb{background:var(--rule);color:var(--ink)}.tag.one{background:var(--one-bg);color:var(--one-fg)}
 .wv{text-align:right;font-weight:600}
 .wv small{display:block;font-weight:400;color:var(--dim);font-size:13px}
 .bs{grid-column:1/-1;display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--rule);margin-top:6px}
@@ -184,7 +184,7 @@ footer p{margin:0 0 8px}
 
   <section id="out" aria-live="polite"></section>
   <section id="board" class="board" aria-live="polite">
-    <h2>Trending, re-ranked by real volume</h2>
+    <h2>Trending, re-ranked by how real the volume is</h2>
     <p class="sub2">Reading the trades behind all 20 trending Solana pools. The first load takes up to 30 seconds.</p>
     <div class="scan loading"></div>
   </section>
@@ -259,17 +259,21 @@ async function loadBoard() {
     board = j; renderBoard(j);
   } catch (e) {
     const b = $("#board"); b.innerHTML = "";
-    b.append(el("h2", {}, "Trending, re-ranked by real volume"), el("div", { class: "msg" }, e.message + " Refresh to try again."));
+    b.append(el("h2", {}, "Trending, re-ranked by how real the volume is"), el("div", { class: "msg" }, e.message + " Refresh to try again."));
   }
 }
 
 function renderBoard(j) {
   const b = $("#board"); b.innerHTML = "";
   const s = j.summary, drop = s.biggestDrop;
-  b.append(el("h2", {}, "Trending, re-ranked by real volume"),
+  b.append(el("h2", {}, "Trending, re-ranked by how real the volume is"),
     el("p", { class: "headline" }, `${s.heavyRoundTrip} of the top ${s.pools} trending Solana pools had at least a quarter of their volume going round-trip.`),
-    el("p", { class: "sub2" }, drop && drop.rankChange < 0 ? `${drop.name.replace(/ \/ SOL$/, "")} is trending #${drop.trendingRank} but ranks #${drop.realRank} on real volume. ` : "",
+    el("p", { class: "sub2" }, drop && drop.rankChange < 0 ? `${drop.name.replace(/ \/ SOL$/, "")} is trending #${drop.trendingRank} but ranks #${drop.realRank} for real volume. ` : "",
       "Tap any pool for its full X-ray."));
+  const nameCount = {};
+  j.pools.forEach((r) => { nameCount[r.name] = (nameCount[r.name] || 0) + 1; });
+  const dexName = (d) => (d || "").replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  const label = (r) => r.name.replace(/ \/ SOL$/, "") + (nameCount[r.name] > 1 && r.dex ? ` (${dexName(r.dex)})` : "");
   j.pools.forEach((r, i) => {
     const a = el("a", { class: "row", href: "?address=" + encodeURIComponent(r.address) });
     a.addEventListener("click", (ev) => { ev.preventDefault(); run(r.address); });
@@ -277,7 +281,7 @@ function renderBoard(j) {
     const ch = r.rankChange;
     a.append(
       el("span", { class: "rk" }, r.realRank),
-      el("span", { class: "rn" }, r.name.replace(/ \/ SOL$/, ""),
+      el("span", { class: "rn" }, label(r),
         el("small", {}, `Trending #${r.trendingRank} `, ch > 0 ? el("span", { class: "up" }, `↑${ch}`) : ch < 0 ? el("span", { class: "down" }, `↓${-ch}`) : "", `, ${r.buckets.roundTrip}% round-trip`)),
       el("span", { class: "rv" }, "≈ " + usdShort(r.realUsdEstimate), el("small", {}, r.realPct + "% real")),
       el("span", { class: "mini" },
@@ -288,14 +292,14 @@ function renderBoard(j) {
   if (j.multiPoolWallets.length) {
     b.append(el("div", { class: "multi" },
       el("h2", { style: "margin-top:0" }, "Same wallets, many pools"),
-      el("p", { class: "h2-sub" }, `Wallets that traded back and forth in ${j.rules.multiPoolMinPools} or more of today's trending pools. Some are arbitrage bots, some are volume-bot services. Check them on Solscan.`),
+      el("p", { class: "h2-sub" }, `Wallets that traded back and forth in ${j.rules.multiPoolMinPools} or more of today's trending pools. A wallet doing this in ${j.rules.arbitrageMinPools}+ pools is most likely an arbitrage bot, so RealVol doesn't count it as round-trip. Check any of them on Solscan.`),
       j.multiPoolWallets.map((w) => el("div", { class: "mw" },
         el("a", { href: "https://solscan.io/account/" + w.address, target: "_blank", rel: "noopener" }, short(w.address)),
-        ` round-tripped ${usd(w.roundTripUsd)} across ${w.pools} pools`,
+        ` traded back and forth in ${w.pools} pools (${usd(w.roundTripUsd)})`, w.arbitrageLike ? el("span", { class: "tag arb" }, "arbitrage-like") : null,
         el("small", {}, w.poolNames.map((n) => n.replace(/ \/ SOL$/, "")).join(", "))))));
   }
   b.append(el("p", { class: "muted", style: "font-size:13px;color:var(--dim);margin:16px 0 8px" },
-    `Updated ${new Date(j.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Real rank = reported 24h volume × the share that isn't round-trip or flagged. Busy pools are sampled, so open a pool's X-ray for the full read.`));
+    `Updated ${new Date(j.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Ranked by the share of each pool's volume that's real (not round-trip or flagged); ≈ dollars = reported 24h volume × that share. Busy pools are sampled, so open a pool's X-ray for the full read.`));
 }
 
 function showBoard() {
@@ -391,7 +395,7 @@ function render(d) {
       const n = w.buys + w.sells || 1;
       return el("div", { class: "w" },
         el("div", {}, el("a", { href: "https://solscan.io/account/" + w.address, target: "_blank", rel: "noopener" }, short(w.address)),
-          w.label ? el("span", { class: "tag " + (w.label === "round-trip" ? "rt" : "one") }, w.label) : null),
+          w.label ? el("span", { class: "tag " + (w.label === "round-trip" ? "rt" : w.label === "arbitrage-like" ? "arb" : "one") }, w.label === "arbitrage-like" ? `arbitrage-like, ${w.arbitragePools} pools` : w.label) : null),
         el("div", { class: "wv" }, usd(w.volumeUsd), el("small", {}, w.sharePct + "% of volume")),
         el("div", { class: "bs" }, el("i", { style: `width:${100 * w.buys / n}%;background:var(--organic);--d:${i * 0.07}s` }), el("i", { style: `width:${100 * w.sells / n}%;background:var(--rt);--d:${i * 0.07}s` })),
         el("div", { class: "bsl" }, el("span", {}, w.buys + (w.buys === 1 ? " buy" : " buys")), el("span", {}, w.sells + (w.sells === 1 ? " sell" : " sells"))));
@@ -400,6 +404,7 @@ function render(d) {
     el("div", { class: "method" },
       el("p", {}, `Based on ${m.tradesAnalysed.toLocaleString()} trades from ${m.uniqueWallets.toLocaleString()} wallets, taken from 12 two-hour slices of the last 24 hours. ` +
         (s.allWindowsComplete ? "That's every trade in the period." : `${s.windowsComplete} of 12 slices were read in full; the busier ones were sampled, so the percentages are estimates.`)),
+      m.arbitrage.wallets ? el("p", {}, `${m.arbitrage.wallets} arbitrage-like ${m.arbitrage.wallets === 1 ? "wallet" : "wallets"} (${m.arbitrage.pct}% of volume) round-trip in 5 or more of today's trending pools. They aren't counted as round-trip here, because arbitrage keeps prices in line rather than faking demand.`) : null,
       el("p", {}, `The sample holds ${usd(m.totalUsd)} of trading, ${s.coveragePct}% of the reported 24h volume. The ≈ figure applies the sample's real share to the reported volume. Updated ${new Date(d.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`)));
 
   out.append(report, backLink());
