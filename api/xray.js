@@ -12,8 +12,8 @@ module.exports = async (req, res) => {
   const address = String(q.address || "").trim();
   if (!B58.test(address)) return res.status(400).json({ error: "Paste a Solana token or pool address." });
   const minSide = clampInt(q.minSide, 1, 100, 5);
-  const pagesPerWindow = clampInt(q.pages, 1, 5, 4);
-  const key = `${address}|${minSide}|${pagesPerWindow}`;
+  const pageBudget = clampInt(q.budget, 12, 90, 60);
+  const key = `${address}|${minSide}|${pageBudget}`;
 
   try {
     const hit = cache.get(key);
@@ -21,7 +21,7 @@ module.exports = async (req, res) => {
 
     const started = Date.now();
     const { pool, input, otherPools } = await resolvePool(address);
-    const sample = await sampleTrades(pool.address, { windows: 12, pagesPerWindow });
+    const sample = await sampleTrades(pool.address, { windows: 12, pageBudget });
     const metrics = analyse(sample.trades, { minSide, topN: 5 });
 
     const body = {

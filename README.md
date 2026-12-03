@@ -17,7 +17,7 @@ Open the site, tap a trending pool or paste any Solana token or pool address. `G
 
 Real volume = total − round-trip − flagged.
 
-**Sampling:** the last 24h is split into 12 two-hour windows, fetched in parallel from `/onchain/networks/solana/pools/{pool}/trades/range` (up to 4 × 300 trades per window). Quiet pools are covered completely; busy pools get an even sample across the whole day. The page shows how much of the reported 24h volume was analysed.
+**Sampling:** the last 24h is split into 12 two-hour windows, fetched in parallel from `/onchain/networks/solana/pools/{pool}/trades/range` (300 trades per page, one page per window per round; windows that finish early hand their page budget to busier ones, up to 60 pages per X-ray). Quiet pools are covered completely; busy pools get an even sample across the whole day. The page shows how much of the reported 24h volume was analysed.
 
 `GET /api/trending` lists Solana trending pools from `/onchain/networks/solana/trending_pools`.
 
