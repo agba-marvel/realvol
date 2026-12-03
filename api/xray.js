@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
   const address = String(q.address || "").trim();
   if (!B58.test(address)) return res.status(400).json({ error: "Paste a Solana token or pool address." });
   const minSide = clampInt(q.minSide, 1, 100, 5);
-  const pagesPerWindow = clampInt(q.pages, 1, 5, 2);
+  const pagesPerWindow = clampInt(q.pages, 1, 5, 4);
   const key = `${address}|${minSide}|${pagesPerWindow}`;
 
   try {
