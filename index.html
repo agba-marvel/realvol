@@ -451,7 +451,8 @@ function render(d) {
       el("p", {}, `Based on ${m.tradesAnalysed.toLocaleString()} trades from ${m.uniqueWallets.toLocaleString()} wallets, taken from 12 two-hour slices of the last 24 hours. ` +
         (s.allWindowsComplete ? "That's every trade in the period." : `${s.windowsComplete} of 12 slices were read in full; the busier ones were sampled, so the percentages are estimates.`)),
       m.arbitrage.wallets ? el("p", {}, `${m.arbitrage.wallets} arbitrage-like ${m.arbitrage.wallets === 1 ? "wallet" : "wallets"} (${m.arbitrage.pct}% of volume) round-trip in 5 or more of today's trending pools. They aren't counted as round-trip here, because arbitrage keeps prices in line rather than faking demand.`) : null,
-      el("p", {}, `The sample holds ${usd(m.totalUsd)} of trading, ${s.coveragePct}% of the reported 24h volume. The ≈ figure applies the sample's real share to the reported volume. Updated ${new Date(d.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`)));
+      el("p", {}, `The sample holds ${usd(m.totalUsd)} of trading, ${s.coveragePct}% of the reported 24h volume. The ≈ figure applies the sample's real share to the reported volume. Updated ${new Date(d.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`),
+      el("p", {}, "Data by ", el("a", { href: "https://www.coingecko.com/en/api", target: "_blank", rel: "noopener" }, "CoinGecko API"))));
 
   out.append(report, backLink());
   countUp($("#realnum"), realUsd, (v) => "≈ " + usdShort(v));

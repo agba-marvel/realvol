@@ -7,6 +7,7 @@ Volume bots are sold openly to Solana memecoin projects. A handful of wallets bu
 - **Live app:** https://realvol.vercel.app
 - **Track:** Analytics, Data & Media (Long Tail hackathon, CoinGecko API × Superteam)
 - **Demo video:** _link added at submission_
+- **Built:** from scratch during the hackathon, starting 1 December 2026 (see the commit history).
 
 ## What it does
 
