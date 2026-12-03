@@ -1,10 +1,10 @@
 // GET /api/card            → today's report card (PNG, 1200×675)
 // GET /api/card?address=…  → one token's X-ray card
 const { fonts, dailyCard, tokenCard } = require("../lib/card");
+const { origin } = require("../lib/origin");
 
 async function getJson(req, path) {
-  const host = req.headers["x-forwarded-host"] || req.headers.host;
-  const r = await fetch(`https://${host}${path}`, { signal: AbortSignal.timeout(50000) });
+  const r = await fetch(`${origin(req)}${path}`, { signal: AbortSignal.timeout(50000) });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || `${path} failed`);
   return j;

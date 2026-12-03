@@ -2,6 +2,7 @@
 const { B58, CgError, resolvePool } = require("../lib/coingecko");
 const { sampleTrades } = require("../lib/trades");
 const { analyse, pct } = require("../lib/metrics");
+const { origin } = require("../lib/origin");
 
 const cache = new Map(); // warm-instance cache; the CDN cache below does most of the work
 const TTL = 15 * 60 * 1000;
@@ -11,8 +12,7 @@ const clampInt = (v, min, max, def) => { const n = parseInt(v, 10); return Numbe
 // Read from the cached leaderboard; if it isn't ready within a few seconds, carry on without it.
 async function arbitrageMap(req) {
   try {
-    const host = req.headers["x-forwarded-host"] || req.headers.host;
-    const r = await fetch(`https://${host}/api/leaderboard`, { signal: AbortSignal.timeout(6000) });
+    const r = await fetch(`${origin(req)}/api/leaderboard`, { signal: AbortSignal.timeout(6000) });
     if (!r.ok) return null;
     const j = await r.json();
     return new Map((j.arbitrageWallets || []).map((w) => [w.address, w.pools]));
