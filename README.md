@@ -26,9 +26,9 @@ Plus: light and dark mode (follows your phone, remembered), and animations that 
 
 Leaderboard, a Volume X-ray, and the X-ray's top wallets (iPhone, 3 Dec 2026).
 
-![Daily report card](docs/screenshots/card.png)
+![X-ray share card for TRUMP / USDC](docs/screenshots/xray-card.png)
 
-The daily report card. Each X-ray has its own card too ([example](docs/screenshots/xray-card.png)).
+The share card for one X-ray. The leaderboard makes a daily report card the same way.
 
 Today's live report card, rendered on request: https://realvol.vercel.app/api/card
 
