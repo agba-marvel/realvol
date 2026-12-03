@@ -6,6 +6,11 @@
 <title>RealVol: how much of a Solana token's volume is real?</title>
 <meta name="description" content="Paste any Solana token or pool. RealVol splits its last 24 hours of trading into organic, concentrated, round-trip and flagged volume.">
 <meta name="theme-color" content="#E4EAF0">
+<script>
+(function(){var t;try{t=localStorage.getItem("realvol-theme")}catch(e){}
+if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
+document.documentElement.dataset.theme=t;})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -18,10 +23,18 @@
   --rule:#CFD8E2;
   --organic:#2E8B57; --conc:#C98A10; --rt:#D2352B; --flag:#6A57C9;
   --link:#1F5FBF;
+  --rt-bg:#FBE3E1; --rt-fg:#A3231B; --one-bg:#F8EDD5; --one-fg:#8A5E07; --shine:#dfe6ee;
   --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
   --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
 }
+html[data-theme="dark"]{
+  --film:#0C1624; --sheet:#132134; --ink:#E4ECF5; --dim:#8D9EB3; --rule:#23364D;
+  --organic:#3DBE7C; --conc:#E5A930; --rt:#F2594D; --flag:#9C8BF2; --link:#86B4FF;
+  --rt-bg:#3A1B1D; --rt-fg:#FF9A90; --one-bg:#33280F; --one-fg:#F2C266; --shine:#2D4560;
+  color-scheme:dark;
+}
 *{box-sizing:border-box}
+body{transition:background-color .35s ease,color .35s ease}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--film);color:var(--ink);font:16px/1.5 var(--body);font-variant-numeric:tabular-nums}
 main{max-width:600px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 48px}
@@ -33,6 +46,19 @@ a{color:var(--link);text-underline-offset:2px}
 .wordmark{font:800 26px/1 var(--display);font-variation-settings:"wdth" 80;letter-spacing:-.01em;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
 .wordmark svg{display:block}
 .mast small{color:var(--dim);font-size:13px}
+.mast-r{display:flex;align-items:center;gap:12px}
+.theme{width:40px;height:40px;border-radius:12px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.theme svg{transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+html[data-theme="dark"] .theme svg{transform:rotate(180deg)}
+.report{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.verdict{animation:fade .6s .9s both}
+@keyframes fade{from{opacity:0}}
+.bs i{transform-origin:left;animation:grow .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.6s + var(--d,0s))}
+.bs i+i{transform-origin:right}
+.part p{animation:fade .3s both}
+.reported s{background:linear-gradient(var(--rt),var(--rt)) no-repeat 0 55%/0 2px;text-decoration:none;animation:strike .5s .35s ease-out forwards}
+@keyframes strike{to{background-size:100% 2px}}
 
 /* search */
 .search{display:flex;background:var(--sheet);border:1.5px solid var(--ink);border-radius:14px;overflow:hidden}
@@ -48,7 +74,8 @@ a{color:var(--link);text-underline-offset:2px}
 .tp{flex:none;display:flex;align-items:baseline;gap:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);font:500 14px var(--body);text-decoration:none}
 .tp b{font:700 13px var(--display);color:var(--dim)}
 .tp[aria-current="true"]{border-color:var(--ink);background:var(--ink);color:var(--sheet)}
-.tp[aria-current="true"] b{color:#AFC0D2}
+.tp[aria-current="true"] b{color:var(--rule)}
+.tp{transition:transform .15s ease,background-color .2s ease}.tp:active{transform:scale(.95)}
 
 /* report */
 .report{margin-top:22px;background:var(--sheet);border-radius:20px;padding:22px 20px 8px;box-shadow:0 1px 0 var(--rule)}
@@ -57,7 +84,7 @@ a{color:var(--link);text-underline-offset:2px}
 
 .claim{margin:26px 0 6px}
 .reported{font:600 20px/1.2 var(--display);color:var(--dim);position:relative;display:inline-block}
-.reported s{text-decoration-color:var(--rt);text-decoration-thickness:2px}
+
 .real{font:800 clamp(52px,16vw,84px)/.92 var(--display);font-variation-settings:"wdth" 75;letter-spacing:-.03em;margin:6px 0 4px}
 .real-sub{font-size:15px;color:var(--ink);margin:0}
 
@@ -67,7 +94,7 @@ a{color:var(--link);text-underline-offset:2px}
 .scan span:nth-child(2){animation-delay:.08s}.scan span:nth-child(3){animation-delay:.16s}.scan span:nth-child(4){animation-delay:.24s}
 .scan::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(255,255,255,.14) 3px 4px);pointer-events:none}
 @keyframes grow{from{transform:scaleX(0)}}
-.scan.loading{background:linear-gradient(90deg,var(--rule) 0%,#dfe6ee 40%,var(--rule) 80%);background-size:200% 100%;animation:sweep 1.4s linear infinite}
+.scan.loading{background:linear-gradient(90deg,var(--rule) 0%,var(--shine) 40%,var(--rule) 80%);background-size:200% 100%;animation:sweep 1.4s linear infinite}
 @keyframes sweep{to{background-position:-200% 0}}
 
 .verdict{font:600 19px/1.35 var(--display);margin:18px 0 22px;max-width:34ch}
@@ -91,7 +118,7 @@ h2{font:700 20px/1.2 var(--display);margin:30px 0 4px}
 .w{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--rule)}
 .w a{font-weight:600}
 .tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;margin-left:6px;vertical-align:1px}
-.tag.rt{background:#FBE3E1;color:#A3231B}.tag.one{background:#F8EDD5;color:#8A5E07}
+.tag.rt{background:var(--rt-bg);color:var(--rt-fg)}.tag.one{background:var(--one-bg);color:var(--one-fg)}
 .wv{text-align:right;font-weight:600}
 .wv small{display:block;font-weight:400;color:var(--dim);font-size:13px}
 .bs{grid-column:1/-1;display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--rule);margin-top:6px}
@@ -108,7 +135,7 @@ h2{font:700 20px/1.2 var(--display);margin:30px 0 4px}
 footer{margin-top:28px;font-size:13px;color:var(--dim)}
 footer p{margin:0 0 8px}
 
-@media (prefers-reduced-motion:reduce){.scan span,.scan.loading{animation:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reported s{background-size:100% 2px}}
 </style>
 </head>
 <body>
@@ -118,7 +145,12 @@ footer p{margin:0 0 8px}
       <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="5" width="24" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="8" width="10" height="10" rx="1.5" fill="#2E8B57"/><rect x="14" y="8" width="3" height="10" fill="#C98A10"/><rect x="17" y="8" width="5" height="10" rx="1.5" fill="#D2352B"/></svg>
       RealVol
     </a>
-    <small>Solana volume X-ray</small>
+    <div class="mast-r">
+      <small>Solana volume X-ray</small>
+      <button class="theme" id="theme" type="button" aria-label="Switch to dark mode">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+      </button>
+    </div>
   </header>
 
   <form class="search" id="f" role="search">
@@ -156,6 +188,27 @@ function el(tag, attrs = {}, ...kids) {
 }
 
 let trending = [], current = null;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function setTheme(t, save) {
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#0C1624" : "#E4EAF0";
+  $("#theme").setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
+  if (save) try { localStorage.setItem("realvol-theme", t); } catch {}
+}
+setTheme(document.documentElement.dataset.theme, false);
+$("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true));
+
+function countUp(node, to, fmt, ms = 1100) {
+  if (reduce) { node.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    node.textContent = fmt(to * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 
 function paintStrip() {
   const box = $("#strip"); box.innerHTML = "";
@@ -234,7 +287,7 @@ function render(d) {
 
     el("div", { class: "claim" },
       el("div", { class: "reported" }, "Reported 24h volume ", el("s", {}, usdShort(p.reportedVolume24hUsd))),
-      el("div", { class: "real", style: "color:" + (m.realVolume.pct >= 80 ? "var(--organic)" : m.realVolume.pct >= 60 ? "var(--conc)" : "var(--rt)") }, "≈ " + usdShort(realUsd)),
+      el("div", { class: "real", id: "realnum", style: "color:" + (m.realVolume.pct >= 80 ? "var(--organic)" : m.realVolume.pct >= 60 ? "var(--conc)" : "var(--rt)") }, "≈ " + usdShort(realUsd)),
       el("p", { class: "real-sub" }, `looks real. That's ${m.realVolume.pct}% of the volume.`)),
 
     el("div", { class: "scan", role: "img", "aria-label": parts.map(([n, v]) => `${n} ${v.pct}%`).join(", ") },
@@ -249,13 +302,13 @@ function render(d) {
 
     el("h2", {}, "Who's trading"),
     el("p", { class: "h2-sub" }, "The ten busiest wallets. A bar that's half green, half red means the wallet bought and sold in equal measure."),
-    m.topWallets.map((w) => {
+    m.topWallets.map((w, i) => {
       const n = w.buys + w.sells || 1;
       return el("div", { class: "w" },
         el("div", {}, el("a", { href: "https://solscan.io/account/" + w.address, target: "_blank", rel: "noopener" }, short(w.address)),
           w.label ? el("span", { class: "tag " + (w.label === "round-trip" ? "rt" : "one") }, w.label) : null),
         el("div", { class: "wv" }, usd(w.volumeUsd), el("small", {}, w.sharePct + "% of volume")),
-        el("div", { class: "bs" }, el("i", { style: `width:${100 * w.buys / n}%;background:var(--organic)` }), el("i", { style: `width:${100 * w.sells / n}%;background:var(--rt)` })),
+        el("div", { class: "bs" }, el("i", { style: `width:${100 * w.buys / n}%;background:var(--organic);--d:${i * 0.07}s` }), el("i", { style: `width:${100 * w.sells / n}%;background:var(--rt);--d:${i * 0.07}s` })),
         el("div", { class: "bsl" }, el("span", {}, w.buys + " buys"), el("span", {}, w.sells + " sells")));
     }),
 
@@ -265,7 +318,9 @@ function render(d) {
       el("p", {}, `The sample holds ${usd(m.totalUsd)} of trading, ${s.coveragePct}% of the reported 24h volume. The ≈ figure applies the sample's real share to the reported volume. Updated ${new Date(d.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`)));
 
   out.append(report);
-  report.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  countUp($("#realnum"), realUsd, (v) => "≈ " + usdShort(v));
+  report.querySelectorAll(".pval").forEach((node, i) => { const v = parts[i][1].pct; countUp(node, v, (x) => (Math.round(x * 10) / 10) + "%", 900); });
+  report.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
 $("#f").addEventListener("submit", (e) => { e.preventDefault(); run($("#addr").value); });
