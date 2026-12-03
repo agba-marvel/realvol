@@ -19,16 +19,16 @@ Plus: light and dark mode (follows your phone, remembered), and animations that 
 ## Screenshots
 
 <p>
-  <img src="docs/screenshots/leaderboard.png" width="260" alt="Realness leaderboard on iPhone">
+  <img src="docs/screenshots/leaderboard.png" width="260" alt="Bottom of the realness leaderboard: BB84 trending #1 but #16 for realness, TRUMP / USDC last">
   <img src="docs/screenshots/xray.png" width="260" alt="Volume X-ray of TRUMP / USDC">
   <img src="docs/screenshots/wallets.png" width="260" alt="Top wallets with round-trip and arbitrage-like labels">
 </p>
 
-Leaderboard, a Volume X-ray, and the X-ray's top wallets (iPhone, 3 Dec 2026).
+The bottom of the leaderboard (BB84 is trending #1 but ranks #16 for real volume; TRUMP / USDC is last at 85.9% round-trip), its Volume X-ray, and the wallets behind it (iPhone, 3 Dec 2026).
 
-![X-ray share card for TRUMP / USDC](docs/screenshots/xray-card.png)
+![Daily report card](docs/screenshots/card.png)
 
-The share card for one X-ray. The leaderboard makes a daily report card the same way.
+Today's report card, shared from the leaderboard. Each X-ray has its own card too ([example](docs/screenshots/xray-card.png)).
 
 Today's live report card, rendered on request: https://realvol.vercel.app/api/card
 
