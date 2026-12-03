@@ -4,9 +4,24 @@
 
 RealVol re-ranks Solana trending pools by real volume, splitting each pool's 24h volume into organic, round-trip, concentrated and flagged trades. Built for the Long Tail hackathon (CoinGecko API × Superteam), Analytics, Data & Media track.
 
-> Work in progress. This is the Step 1 data test. The full README (setup, how CoinGecko API is used, how Solana is used, screenshots) comes with the working product.
+> Work in progress: Volume X-ray is live; leaderboard and daily report card are next. The full README (setup, how CoinGecko API is used, how Solana is used, screenshots) comes with the working product.
 
-## Data test
+## Volume X-ray
+
+Open the site, tap a trending pool or paste any Solana token or pool address. `GET /api/xray?address=...` returns the 24h volume split into four non-overlapping buckets:
+
+- **Flagged:** trades CoinGecko marks `is_anomalous`.
+- **Round-trip:** for each wallet with 5+ buys and 5+ sells (non-flagged trades), `2 × min(buy_usd, sell_usd)`.
+- **Concentrated:** the rest of the top 5 wallets' volume.
+- **Organic:** everything else.
+
+Real volume = total − round-trip − flagged.
+
+**Sampling:** the last 24h is split into 12 two-hour windows, fetched in parallel from `/onchain/networks/solana/pools/{pool}/trades/range` (up to 2 × 300 trades per window). Quiet pools are covered completely; busy pools get an even sample across the whole day. The page shows how much of the reported 24h volume was analysed.
+
+`GET /api/trending` lists Solana trending pools from `/onchain/networks/solana/trending_pools`.
+
+## Data test (Step 1)
 
 `api/datatest.js` is a Vercel serverless function. It picks a Solana trending pool (or any pool address), pulls its last 24h of trades and computes:
 
