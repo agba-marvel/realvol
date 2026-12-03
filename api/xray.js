@@ -53,7 +53,7 @@ module.exports = async (req, res) => {
       metrics,
       arbitrageCheck: arbitrage ? "applied" : "unavailable",
       generatedAt: new Date().toISOString(),
-      attribution: "Data by CoinGecko API",
+      attribution: "Powered by CoinGecko API",
     };
     cache.set(key, { at: Date.now(), body });
     res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=600");

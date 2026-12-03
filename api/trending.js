@@ -5,7 +5,7 @@ module.exports = async (req, res) => {
   try {
     const pools = await trendingPools();
     res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=300");
-    return res.status(200).json({ pools, generatedAt: new Date().toISOString(), attribution: "Data by CoinGecko API" });
+    return res.status(200).json({ pools, generatedAt: new Date().toISOString(), attribution: "Powered by CoinGecko API" });
   } catch (e) {
     return res.status(502).json({ error: String(e.message || e) });
   }

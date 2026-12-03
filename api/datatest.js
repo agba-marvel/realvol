@@ -128,7 +128,7 @@ ${card("Liquidity", usd(r.pool.liquidityUsd), r.pool.poolCreatedAt ? `Pool creat
 <div class="muted">Min buys AND sells per wallet for round-trip</div><input name="minSide" inputmode="numeric" value="${r.params.minSide}">
 <button>Run</button></form>
 <div class="muted">Round-trip volume is a wash signal, not proof of fraud. Bots spread over many wallets are undercounted, so real volume is a lower bound. <a href="?${new URLSearchParams({ ...r.params, format: "json" })}">Raw JSON</a> · took ${r.fetch.ms} ms</div>
-<p class="muted">Data by <a href="https://www.coingecko.com/en/api">CoinGecko API</a></p>
+<p class="muted">Powered by <a href="https://www.coingecko.com/en/api?utm_source=realvol&utm_medium=referral">CoinGecko API</a></p>
 </body></html>`;
 }
 
@@ -176,7 +176,7 @@ module.exports = async (req, res) => {
       fetch: { pages, complete, ms: Date.now() - started },
       coveragePct: pct(metrics.analysedVolumeUsd, pool.reportedVolume24hUsd),
       metrics,
-      attribution: "Data by CoinGecko API",
+      attribution: "Powered by CoinGecko API",
     };
 
     res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=300");

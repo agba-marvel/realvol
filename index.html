@@ -165,7 +165,23 @@ h2{font:700 20px/1.2 var(--display);margin:30px 0 4px}
 .back{display:inline-block;margin:18px 0 0;font-weight:600;text-decoration:none}
 footer{margin-top:28px;font-size:13px;color:var(--dim)}
 footer p{margin:0 0 8px}
+.attr{font-size:13px;color:var(--dim);margin:6px 0 12px}
 
+/* small phones (iPhone SE, 320–380px): drop the tagline so the masthead doesn't crowd */
+@media (max-width:379px){.mast small{display:none}.rk{font-size:26px}.row{grid-template-columns:34px 1fr auto;gap:2px 10px}}
+/* long pool names wrap instead of being cut off */
+.rn{white-space:normal;overflow-wrap:anywhere}
+/* tablets and up: a wider sheet */
+@media (min-width:760px){main{max-width:720px;padding-left:24px;padding-right:24px}.report,.board{padding:28px 30px 12px}.strip{margin:0 -24px;padding-left:24px;padding-right:24px}}
+/* mouse and trackpad: every trending pool visible (no hidden sideways scroll), hover feedback */
+@media (hover:hover) and (pointer:fine){
+  .strip{flex-wrap:wrap;overflow:visible;margin:0;padding:0 0 4px}
+  .tp:hover{border-color:var(--ink)}
+  .row{border-radius:8px;transition:background-color .15s ease}
+  .row:hover{background:var(--film)}
+  .sharebtn:hover,.search button:hover{filter:brightness(1.12)}
+  .part summary:hover .pname{text-decoration:underline;text-underline-offset:3px}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reported s{background-size:100% 2px}}
 </style>
 </head>
@@ -202,7 +218,7 @@ footer p{margin:0 0 8px}
 
   <footer>
     <p>Round-trip volume is a signal of wash trading, not proof of it. Bots that spread trades across many wallets slip through, so the suspicious share shown here is a minimum.</p>
-    <p>Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a></p>
+    <p class="attr">Powered by <a href="https://www.coingecko.com/en/api?utm_source=realvol&utm_medium=referral" target="_blank" rel="noopener">CoinGecko API</a></p>
   </footer>
 </main>
 
@@ -318,7 +334,7 @@ function renderBoard(j) {
       (j.multiPoolWalletCount || 0) > 5 ? el("p", { class: "h2-sub", style: "margin-top:8px" }, `Showing 5 of the ${j.multiPoolWalletCount} wallets that did this in 3+ pools today.`) : null));
   }
   b.append(el("p", { class: "muted", style: "font-size:13px;color:var(--dim);margin:16px 0 8px" },
-    `Updated ${new Date(j.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Ranked by the share of each pool's volume that's real (not round-trip or flagged); ≈ dollars = reported 24h volume × that share. Busy pools are sampled, so open a pool's X-ray for the full read.`));
+    `Updated ${new Date(j.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Ranked by the share of each pool's volume that's real (not round-trip or flagged); ≈ dollars = reported 24h volume × that share. Busy pools are sampled, so open a pool's X-ray for the full read.`), attribution());
 }
 
 function showBoard() {
@@ -374,6 +390,11 @@ function shareButton(label, imgPath, text, link) {
     } finally { btn.disabled = false; btn.lastChild.textContent = was; }
   });
   return [btn, out];
+}
+
+const CG_URL = "https://www.coingecko.com/en/api?utm_source=realvol&utm_medium=referral";
+function attribution() {
+  return el("p", { class: "attr" }, "Powered by ", el("a", { href: CG_URL, target: "_blank", rel: "noopener" }, "CoinGecko API"));
 }
 
 function backLink() {
@@ -452,7 +473,7 @@ function render(d) {
         (s.allWindowsComplete ? "That's every trade in the period." : `${s.windowsComplete} of 12 slices were read in full; the busier ones were sampled, so the percentages are estimates.`)),
       m.arbitrage.wallets ? el("p", {}, `${m.arbitrage.wallets} arbitrage-like ${m.arbitrage.wallets === 1 ? "wallet" : "wallets"} (${m.arbitrage.pct}% of volume) round-trip in 5 or more of today's trending pools. They aren't counted as round-trip here, because arbitrage keeps prices in line rather than faking demand.`) : null,
       el("p", {}, `The sample holds ${usd(m.totalUsd)} of trading, ${s.coveragePct}% of the reported 24h volume. The ≈ figure applies the sample's real share to the reported volume. Updated ${new Date(d.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`),
-      el("p", {}, "Data by ", el("a", { href: "https://www.coingecko.com/en/api", target: "_blank", rel: "noopener" }, "CoinGecko API"))));
+      attribution()));
 
   out.append(report, backLink());
   countUp($("#realnum"), realUsd, (v) => "≈ " + usdShort(v));
