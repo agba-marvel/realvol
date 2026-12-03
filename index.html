@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RealVol — how much of Solana's trending volume is real?</title>
+<meta name="description" content="Paste any Solana token or pool to see how much of its 24h volume is organic, round-trip, concentrated or flagged.">
+<style>
+:root{--bg:#0b0d12;--card:#151821;--line:#252a36;--text:#eceef3;--muted:#9097a6;
+--organic:#22c55e;--conc:#f5a524;--rt:#ef4444;--flag:#a78bfa;--accent:#5b9dff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+main{max-width:560px;margin:0 auto}
+a{color:var(--accent)}
+.brand{display:flex;align-items:baseline;gap:8px;margin:4px 0 2px}
+.brand b{font-size:22px;letter-spacing:-.02em}.brand span{color:var(--muted);font-size:13px}
+.tag{color:var(--muted);margin:0 0 14px;font-size:14px}
+form{display:flex;gap:8px;margin-bottom:12px}
+input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px}
+button{padding:12px 16px;border-radius:12px;border:0;background:var(--accent);color:#fff;font-size:16px;font-weight:600}
+button:disabled{opacity:.6}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
+.chip{flex:none;padding:7px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:13px;text-decoration:none;white-space:nowrap}
+.chip i{font-style:normal;color:var(--muted);margin-right:4px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
+.muted{color:var(--muted);font-size:13px}
+.title{font-size:20px;font-weight:700;margin:0}
+.hero .big{font-size:56px;font-weight:800;letter-spacing:-.03em;line-height:1;margin:8px 0 6px}
+.lbl{font-size:13px;color:var(--muted)}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:12px 0 8px;background:var(--line)}
+.bar div{height:100%}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.grid .card{margin:0}
+.num{font-size:28px;font-weight:750;letter-spacing:-.02em;margin:4px 0 2px}
+details{margin-top:8px;font-size:12.5px;color:var(--muted)}
+summary{cursor:pointer;color:var(--accent);list-style:none}
+summary::-webkit-details-marker{display:none}
+.wallet{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}
+.wallet:first-of-type{border-top:0}
+.pill{font-size:11px;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.pill.rt{background:rgba(239,68,68,.15);color:var(--rt)}.pill.one{background:rgba(245,165,36,.15);color:var(--conc)}
+.err{background:rgba(239,68,68,.12);color:#fca5a5}
+.loading{animation:p 1.2s ease-in-out infinite}@keyframes p{50%{opacity:.5}}
+footer{margin-top:18px;color:var(--muted);font-size:12.5px}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><b>RealVol</b><span>Volume X-ray · Solana</span></div>
+  <p class="tag">How much of a token's 24h volume is real?</p>
+
+  <form id="f">
+    <input id="addr" placeholder="Paste a Solana token or pool address" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button id="go">X-ray</button>
+  </form>
+  <div class="muted" style="margin-bottom:6px">Trending on Solana now</div>
+  <div class="chips" id="chips"><span class="chip loading">Loading…</span></div>
+
+  <div id="out"></div>
+
+  <footer>
+    Round-trip volume is a wash-trading <em>signal</em>, not proof of fraud. Bots that spread trades across many wallets are undercounted, so the suspicious share shown here is a minimum, and true real volume may be lower.<br><br>
+    Data by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a>
+  </footer>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const usd = (n) => "$" + Math.round(n || 0).toLocaleString("en-US");
+const short = (a) => a.slice(0, 4) + "…" + a.slice(-4);
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k === "style") e.style.cssText = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return e;
+}
+const how = (text) => el("details", {}, el("summary", {}, "How this was calculated"), el("div", { style: "margin-top:6px" }, text));
+
+let trending = [];
+async function loadTrending() {
+  try {
+    const r = await fetch("/api/trending"); const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    trending = j.pools || [];
+    const box = $("#chips"); box.innerHTML = "";
+    for (const p of trending) {
+      const a = el("a", { class: "chip", href: "?address=" + encodeURIComponent(p.address) }, el("i", {}, "#" + p.rank), p.name);
+      a.addEventListener("click", (ev) => { ev.preventDefault(); run(p.address); });
+      box.append(a);
+    }
+  } catch (e) { $("#chips").textContent = "Couldn't load trending pools."; }
+}
+
+async function run(address) {
+  address = address.trim();
+  if (!address) return;
+  $("#addr").value = address;
+  history.replaceState(null, "", "?address=" + encodeURIComponent(address));
+  $("#go").disabled = true;
+  const out = $("#out"); out.innerHTML = "";
+  out.append(el("div", { class: "card loading" }, "Pulling 24h of trades from 12 time windows… (5–20 s)"));
+  try {
+    const r = await fetch("/api/xray?address=" + encodeURIComponent(address));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Request failed");
+    render(j);
+  } catch (e) {
+    out.innerHTML = ""; out.append(el("div", { class: "card err" }, e.message));
+  } finally { $("#go").disabled = false; }
+}
+
+function render(d) {
+  const m = d.metrics, b = m.buckets, s = d.sample, p = d.pool;
+  const out = $("#out"); out.innerHTML = "";
+  const rank = trending.find((t) => t.address === p.address);
+
+  out.append(el("div", { class: "card" },
+    el("p", { class: "title" }, p.name || "Pool"),
+    el("div", { class: "muted" },
+      rank ? "Trending #" + rank.rank + " · " : "",
+      el("a", { href: "https://www.geckoterminal.com/solana/pools/" + p.address, target: "_blank", rel: "noopener" }, short(p.address)),
+      " · liquidity " + usd(p.liquidityUsd) + " · reported 24h volume " + usd(p.reportedVolume24hUsd),
+      d.input.type === "token" ? " · busiest of " + (d.input.otherPools + 1) + " pools for this token" : "")));
+
+  const sus = +(b.roundTrip.pct + b.flagged.pct).toFixed(1);
+  out.append(el("div", { class: "card hero" },
+    el("div", { class: "lbl" }, "Real volume"),
+    el("div", { class: "big", style: "color:" + (m.realVolume.pct >= 80 ? "var(--organic)" : m.realVolume.pct >= 60 ? "var(--conc)" : "var(--rt)") }, m.realVolume.pct + "%"),
+    el("div", {}, sus + "% of sampled volume looks like round-trip or flagged trading. The top 5 wallets did " + m.concentration.topSharePct + "% of it."),
+    el("div", { class: "bar" },
+      el("div", { style: `width:${b.organic.pct}%;background:var(--organic)` }),
+      el("div", { style: `width:${b.concentrated.pct}%;background:var(--conc)` }),
+      el("div", { style: `width:${b.roundTrip.pct}%;background:var(--rt)` }),
+      el("div", { style: `width:${b.flagged.pct}%;background:var(--flag)` })),
+    el("div", { class: "legend" },
+      el("div", {}, el("span", { class: "dot", style: "background:var(--organic)" }), "Organic " + b.organic.pct + "%"),
+      el("div", {}, el("span", { class: "dot", style: "background:var(--conc)" }), "Concentrated " + b.concentrated.pct + "%"),
+      el("div", {}, el("span", { class: "dot", style: "background:var(--rt)" }), "Round-trip " + b.roundTrip.pct + "%"),
+      el("div", {}, el("span", { class: "dot", style: "background:var(--flag)" }), "Flagged " + b.flagged.pct + "%")),
+    how("Real volume = sampled volume − round-trip − flagged. Concentrated volume still counts as real, but it means a handful of wallets are moving the price.")));
+
+  const cards = [
+    ["Round-trip", b.roundTrip.pct + "%", usd(b.roundTrip.usd) + " · " + b.roundTrip.wallets + " wallets", "var(--rt)",
+      `For every wallet with at least ${m.rules.minSide} buys AND ${m.rules.minSide} sells, we count 2 × the smaller of its buy USD and sell USD — money that went in and came straight back out. Flagged trades are excluded so nothing is counted twice.`],
+    ["Top 5 wallets", m.concentration.topSharePct + "%", "Top wallet alone: " + m.concentration.top1Pct + "%", "var(--conc)",
+      "Share of sampled USD volume from the 5 busiest wallets. The orange 'concentrated' slice is the part of their volume that isn't already counted as round-trip or flagged."],
+    ["Flagged by CoinGecko", b.flagged.pct + "%", usd(b.flagged.usd) + " · " + b.flagged.trades + " trades", "var(--flag)",
+      "Trades CoinGecko itself marks as anomalous (is_anomalous = true), e.g. irregular price impact or USD size."],
+    ["Organic", b.organic.pct + "%", usd(b.organic.usd), "var(--organic)",
+      "Everything left: volume that isn't flagged, isn't round-trip and doesn't come from the top 5 wallets."],
+  ];
+  out.append(el("div", { class: "grid" }, cards.map(([l, n, sub, c, h]) =>
+    el("div", { class: "card" }, el("div", { class: "lbl" }, l), el("div", { class: "num", style: "color:" + c }, n), el("div", { class: "muted" }, sub), how(h)))));
+
+  out.append(el("div", { class: "card" },
+    el("div", { class: "lbl", style: "margin-bottom:4px" }, "Busiest wallets"),
+    m.topWallets.map((w) => el("div", { class: "wallet" },
+      el("div", {},
+        el("a", { href: "https://solscan.io/account/" + w.address, target: "_blank", rel: "noopener" }, short(w.address)),
+        w.label ? el("span", { class: "pill " + (w.label === "round-trip" ? "rt" : "one") }, w.label) : null,
+        el("div", { class: "muted" }, w.buys + " buys · " + w.sells + " sells")),
+      el("div", { style: "text-align:right" }, usd(w.volumeUsd), el("div", { class: "muted" }, w.sharePct + "%"))))));
+
+  out.append(el("div", { class: "card muted" },
+    `Sample: ${m.tradesAnalysed.toLocaleString()} trades from ${m.uniqueWallets.toLocaleString()} wallets, spread across ${s.windows} two-hour windows over the last 24h. ` +
+    (s.allWindowsComplete ? "Every trade in the 24h was analysed. " : `${s.windowsComplete}/${s.windows} windows fully covered; busier windows were sampled. `) +
+    `Sampled volume ${usd(m.totalUsd)} = ${s.coveragePct}% of reported 24h volume. Generated ${new Date(d.generatedAt).toLocaleTimeString()}.`));
+}
+
+$("#f").addEventListener("submit", (e) => { e.preventDefault(); run($("#addr").value); });
+loadTrending();
+const pre = new URLSearchParams(location.search).get("address");
+if (pre) run(pre);
+</script>
+</body>
+</html>
