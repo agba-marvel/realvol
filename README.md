@@ -18,12 +18,17 @@ Plus: light and dark mode (follows your phone, remembered), and animations that 
 
 ## Screenshots
 
-<!-- Add phone screenshots to docs/screenshots/ and they will show here:
-![Realness leaderboard](docs/screenshots/leaderboard.png)
-![Volume X-ray](docs/screenshots/xray.png)
-![Top wallets and method](docs/screenshots/wallets.png)
+<p>
+  <img src="docs/screenshots/leaderboard.png" width="260" alt="Realness leaderboard on iPhone">
+  <img src="docs/screenshots/xray.png" width="260" alt="Volume X-ray of TRUMP / USDC">
+  <img src="docs/screenshots/wallets.png" width="260" alt="Top wallets with round-trip and arbitrage-like labels">
+</p>
+
+Leaderboard, a Volume X-ray, and the X-ray's top wallets (iPhone, 3 Dec 2026).
+
 ![Daily report card](docs/screenshots/card.png)
--->
+
+The daily report card. Each X-ray has its own card too ([example](docs/screenshots/xray-card.png)).
 
 Today's live report card, rendered on request: https://realvol.vercel.app/api/card
 
