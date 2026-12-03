@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
     const started = Date.now();
     const { pool, input, otherPools } = await resolvePool(address);
     const sample = await sampleTrades(pool.address, { windows: 12, pageBudget });
-    const metrics = analyse(sample.trades, { minSide, topN: 5 });
+    const { roundTripList, ...metrics } = analyse(sample.trades, { minSide, topN: 5 });
 
     const body = {
       input: { address, type: input, otherPools: otherPools || 0 },
