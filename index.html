@@ -43,7 +43,7 @@ a{color:var(--link);text-underline-offset:2px}
 
 /* masthead */
 .mast{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.wordmark{font:800 26px/1 var(--display);font-variation-settings:"wdth" 80;letter-spacing:-.01em;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
+.wordmark{cursor:pointer;font:800 26px/1 var(--display);font-variation-settings:"wdth" 80;letter-spacing:-.01em;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
 .wordmark svg{display:block}
 .mast small{color:var(--dim);font-size:13px}
 .mast-r{display:flex;align-items:center;gap:12px}
@@ -132,6 +132,26 @@ h2{font:700 20px/1.2 var(--display);margin:30px 0 4px}
 .msg.wait{border-left-color:var(--ink)}
 .empty{margin-top:26px;color:var(--dim);font-size:15px;max-width:44ch}
 
+/* leaderboard */
+.board{margin-top:22px;background:var(--sheet);border-radius:20px;padding:22px 20px 10px;animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+.board > h2:first-child{margin-top:0;font-size:16px;color:var(--dim)}
+.headline{font:700 22px/1.3 var(--display);margin:10px 0 6px;max-width:30ch}
+.sub2{color:var(--dim);font-size:14.5px;margin:0 0 16px}
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:2px 12px;align-items:center;padding:14px 0;border-top:1px solid var(--rule);color:var(--ink);text-decoration:none}
+.row:first-of-type{border-top:1.5px solid var(--ink)}
+.rk{font:800 30px/1 var(--display);font-variation-settings:"wdth" 75;grid-row:span 2}
+.rn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rn small{display:block;font-weight:400;font-size:13px;color:var(--dim);white-space:normal}
+.up{color:var(--organic);font-weight:600}.down{color:var(--rt);font-weight:600}
+.rv{text-align:right;font:700 20px/1 var(--display)}
+.rv small{display:block;font:400 12.5px var(--body);color:var(--dim);margin-top:3px}
+.mini{grid-column:2/-1;display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--rule);margin-top:6px}
+.mini i{display:block;height:100%;transform-origin:left;animation:grow .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.3s + var(--d,0s))}
+.multi{margin:24px 0 8px;padding-top:14px;border-top:1px solid var(--rule)}
+.mw{padding:10px 0;border-top:1px solid var(--rule);font-size:14px}
+.mw:first-of-type{border-top:0}
+.mw small{display:block;color:var(--dim);font-size:13px}
+.back{display:inline-block;margin:18px 0 0;font-weight:600;text-decoration:none}
 footer{margin-top:28px;font-size:13px;color:var(--dim)}
 footer p{margin:0 0 8px}
 
@@ -162,8 +182,11 @@ footer p{margin:0 0 8px}
   <p class="strip-h">Or pick one that's trending on Solana right now</p>
   <nav class="strip" id="strip" aria-label="Trending Solana pools"><span class="tp">Loading trending pools…</span></nav>
 
-  <section id="out" aria-live="polite">
-    <p class="empty">RealVol reads every trade behind a token's last 24 hours and shows how much of the volume came from wallets trading back and forth with themselves.</p>
+  <section id="out" aria-live="polite"></section>
+  <section id="board" class="board" aria-live="polite">
+    <h2>Trending, re-ranked by real volume</h2>
+    <p class="sub2">Reading the trades behind all 20 trending Solana pools. The first load takes up to 30 seconds.</p>
+    <div class="scan loading"></div>
   </section>
 
   <footer>
@@ -228,12 +251,68 @@ async function loadTrending() {
   } catch { $("#strip").innerHTML = '<span class="tp">Trending pools didn\'t load. Paste an address instead.</span>'; }
 }
 
+let board = null;
+async function loadBoard() {
+  try {
+    const r = await fetch("/api/leaderboard"); const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "The leaderboard didn't load.");
+    board = j; renderBoard(j);
+  } catch (e) {
+    const b = $("#board"); b.innerHTML = "";
+    b.append(el("h2", {}, "Trending, re-ranked by real volume"), el("div", { class: "msg" }, e.message + " Refresh to try again."));
+  }
+}
+
+function renderBoard(j) {
+  const b = $("#board"); b.innerHTML = "";
+  const s = j.summary, drop = s.biggestDrop;
+  b.append(el("h2", {}, "Trending, re-ranked by real volume"),
+    el("p", { class: "headline" }, `${s.heavyRoundTrip} of the top ${s.pools} trending Solana pools had at least a quarter of their volume going round-trip.`),
+    el("p", { class: "sub2" }, drop && drop.rankChange < 0 ? `${drop.name.replace(/ \/ SOL$/, "")} is trending #${drop.trendingRank} but ranks #${drop.realRank} on real volume. ` : "",
+      "Tap any pool for its full X-ray."));
+  j.pools.forEach((r, i) => {
+    const a = el("a", { class: "row", href: "?address=" + encodeURIComponent(r.address) });
+    a.addEventListener("click", (ev) => { ev.preventDefault(); run(r.address); });
+    if (r.error) { a.append(el("span", { class: "rk" }, "–"), el("span", { class: "rn" }, r.name, el("small", {}, "Couldn't read this pool's trades.")), el("span", {})); b.append(a); return; }
+    const ch = r.rankChange;
+    a.append(
+      el("span", { class: "rk" }, r.realRank),
+      el("span", { class: "rn" }, r.name.replace(/ \/ SOL$/, ""),
+        el("small", {}, `Trending #${r.trendingRank} `, ch > 0 ? el("span", { class: "up" }, `↑${ch}`) : ch < 0 ? el("span", { class: "down" }, `↓${-ch}`) : "", `, ${r.buckets.roundTrip}% round-trip`)),
+      el("span", { class: "rv" }, "≈ " + usdShort(r.realUsdEstimate), el("small", {}, r.realPct + "% real")),
+      el("span", { class: "mini" },
+        [["organic", "var(--organic)"], ["concentrated", "var(--conc)"], ["roundTrip", "var(--rt)"], ["flagged", "var(--flag)"]].map(([k, c]) =>
+          el("i", { style: `width:${r.buckets[k]}%;background:${c};--d:${i * 0.04}s` }))));
+    b.append(a);
+  });
+  if (j.multiPoolWallets.length) {
+    b.append(el("div", { class: "multi" },
+      el("h2", { style: "margin-top:0" }, "Same wallets, many pools"),
+      el("p", { class: "h2-sub" }, `Wallets that traded back and forth in ${j.rules.multiPoolMinPools} or more of today's trending pools. Some are arbitrage bots, some are volume-bot services. Check them on Solscan.`),
+      j.multiPoolWallets.map((w) => el("div", { class: "mw" },
+        el("a", { href: "https://solscan.io/account/" + w.address, target: "_blank", rel: "noopener" }, short(w.address)),
+        ` round-tripped ${usd(w.roundTripUsd)} across ${w.pools} pools`,
+        el("small", {}, w.poolNames.map((n) => n.replace(/ \/ SOL$/, "")).join(", "))))));
+  }
+  b.append(el("p", { class: "muted", style: "font-size:13px;color:var(--dim);margin:16px 0 8px" },
+    `Updated ${new Date(j.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Real rank = reported 24h volume × the share that isn't round-trip or flagged. Busy pools are sampled, so open a pool's X-ray for the full read.`));
+}
+
+function showBoard() {
+  current = null; paintStrip();
+  history.replaceState(null, "", "/");
+  $("#out").innerHTML = ""; $("#board").hidden = false; $("#addr").value = "";
+  if (!board) loadBoard();
+  scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+}
+
 async function run(address) {
   address = address.trim();
   if (!address) { $("#addr").focus(); return; }
   current = address; $("#addr").value = address; paintStrip();
   history.replaceState(null, "", "?address=" + encodeURIComponent(address));
   $("#go").disabled = true;
+  $("#board").hidden = true;
   const out = $("#out"); out.innerHTML = "";
   out.append(el("div", { class: "report" },
     el("p", { class: "where" }, "Reading the last 24 hours of trades in 12 slices. Busy tokens take up to 20 seconds."),
@@ -245,8 +324,14 @@ async function run(address) {
     current = j.pool.address; paintStrip();
     render(j);
   } catch (e) {
-    out.innerHTML = ""; out.append(el("div", { class: "msg" }, e.message));
+    out.innerHTML = ""; out.append(el("div", { class: "msg" }, e.message), backLink());
   } finally { $("#go").disabled = false; }
+}
+
+function backLink() {
+  const a = el("a", { class: "back", href: "/" }, "← All trending pools, ranked by real volume");
+  a.addEventListener("click", (ev) => { ev.preventDefault(); showBoard(); });
+  return a;
 }
 
 function verdict(m) {
@@ -309,7 +394,7 @@ function render(d) {
           w.label ? el("span", { class: "tag " + (w.label === "round-trip" ? "rt" : "one") }, w.label) : null),
         el("div", { class: "wv" }, usd(w.volumeUsd), el("small", {}, w.sharePct + "% of volume")),
         el("div", { class: "bs" }, el("i", { style: `width:${100 * w.buys / n}%;background:var(--organic);--d:${i * 0.07}s` }), el("i", { style: `width:${100 * w.sells / n}%;background:var(--rt);--d:${i * 0.07}s` })),
-        el("div", { class: "bsl" }, el("span", {}, w.buys + " buys"), el("span", {}, w.sells + " sells")));
+        el("div", { class: "bsl" }, el("span", {}, w.buys + (w.buys === 1 ? " buy" : " buys")), el("span", {}, w.sells + (w.sells === 1 ? " sell" : " sells"))));
     }),
 
     el("div", { class: "method" },
@@ -317,16 +402,17 @@ function render(d) {
         (s.allWindowsComplete ? "That's every trade in the period." : `${s.windowsComplete} of 12 slices were read in full; the busier ones were sampled, so the percentages are estimates.`)),
       el("p", {}, `The sample holds ${usd(m.totalUsd)} of trading, ${s.coveragePct}% of the reported 24h volume. The ≈ figure applies the sample's real share to the reported volume. Updated ${new Date(d.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`)));
 
-  out.append(report);
+  out.append(report, backLink());
   countUp($("#realnum"), realUsd, (v) => "≈ " + usdShort(v));
   report.querySelectorAll(".pval").forEach((node, i) => { const v = parts[i][1].pct; countUp(node, v, (x) => (Math.round(x * 10) / 10) + "%", 900); });
   report.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
+document.querySelector(".wordmark").addEventListener("click", (e) => { e.preventDefault(); showBoard(); });
 $("#f").addEventListener("submit", (e) => { e.preventDefault(); run($("#addr").value); });
 loadTrending();
 const pre = new URLSearchParams(location.search).get("address");
-if (pre) run(pre);
+if (pre) run(pre); else loadBoard();
 </script>
 </body>
 </html>
