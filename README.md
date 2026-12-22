@@ -53,6 +53,8 @@ Decisions that came from the data, not guesses:
 - **The leaderboard ranks by realness (real %), not real dollars.** Ranking by real dollars mostly measured pool size.
 - **CoinGecko's anomaly flag is almost always 0%** on these pools, so it stays as a small bucket rather than the main signal.
 
+Every cut-off above, and how much is read and cached, is set in one place: `lib/config.js`.
+
 **Honesty rules.** Round-trip volume is a *wash-trading signal, not proof*. Bots that spread their trades across many wallets will be missed, so the suspicious share is a **minimum** and the real share is an upper bound. The rules are printed on every X-ray.
 
 **Coverage.** Busy pools can have more trades than RealVol reads, so the last 24 hours are split into 12 two-hour windows and read evenly. A shallow read undercounts round-trip (smaller bots don't reach 5 buys and 5 sells in the sample), which is why the most suspicious pools on the leaderboard get the same deep read as an X-ray. Quiet pools are read in full; busy ones get a sample from every part of the day. Each X-ray shows what percentage of the reported 24h volume was analysed.
@@ -67,9 +69,9 @@ CoinGecko's onchain (GeckoTerminal) data is the whole product: every number on t
 | `GET /onchain/networks/solana/pools/{pool}` | A pool's reported 24h volume, liquidity and DEX; also tells a pool address apart from a token address. |
 | `GET /onchain/networks/solana/tokens/{token}/pools` | Maps a pasted token address to its busiest pool. |
 | `GET /onchain/networks/solana/pools/{pool}/trades/range` | The core data: every trade in a time window with the sender wallet (`tx_from_address`), `kind` (buy/sell), `volume_in_usd`, `block_timestamp` and `is_anomalous`. Read with `per_page=300`, `include_anomalous=true` and `cursor` paging. |
-| `GET /onchain/networks/solana/pools/{pool}/trades` (`trading_period=1d`) | Used once by `/api/compare` to check that `/trades/range` returns the same trades, including sub-$1 ones. It does. |
+| `GET /onchain/networks/solana/pools/{pool}/trades` (`trading_period=1d`) | Only used by the two diagnostics, `/api/compare` and `/api/datatest`. It confirmed that `/trades/range` returns the same trades, including sub-$1 ones. |
 
-**Call budget and caching.** The leaderboard reads up to 12 pages per pool across 20 pools, 4 pools at a time (about 240 calls). The (up to) 4 pools that look most round-trip are then read on to 60 pages, the same depth as an X-ray, so the leaderboard, the share card and the X-ray agree on the pools people share (at most about 190 more calls). It is cached for 20 minutes. An X-ray reads up to 60 pages and is cached for 15 minutes. Both use Vercel's CDN cache (`s-maxage`) plus an in-memory cache, and 429 responses are retried with backoff. "Powered by CoinGecko API" (wording from CoinGecko's attribution guide, linked to coingecko.com/en/api) sits under the leaderboard, under every X-ray, in the page footer and on every share card.
+**Call budget and caching.** The leaderboard reads up to 12 pages per pool across 20 pools, 4 pools at a time (about 240 calls). The (up to) 4 pools that look most round-trip are then read on to 60 pages, the same depth as an X-ray, so the leaderboard, the share card and the X-ray agree on the pools people share (at most about 190 more calls). It is cached for 20 minutes. An X-ray reads up to 60 pages and is cached for 15 minutes. Both use Vercel's CDN cache (`s-maxage`) plus an in-memory cache, and visitors who arrive while something is being built share that one build. Rate limits, server errors and timeouts are retried with backoff. "Powered by CoinGecko API" (wording from CoinGecko's attribution guide, linked to coingecko.com/en/api) sits under the leaderboard, under every X-ray, in the page footer and on every share card.
 
 ## How Solana is used
 
@@ -97,6 +99,14 @@ npx vercel dev                # serves index.html and /api on http://localhost:3
 
 The first leaderboard load reads about 240 pages of trades, so it takes a while; after that it's cached for 20 minutes.
 
+**Tests**
+
+```bash
+npm test                      # no API key or network needed
+```
+
+They run the real code against a stand-in for CoinGecko, and cover the four buckets and their cut-offs, trade sampling, ranking, caching, retries and the main error messages.
+
 **On Vercel**
 
 1. Import the repo into Vercel (Framework Preset: **Other**, no build command).
@@ -120,15 +130,27 @@ The key is only read from `process.env.COINGECKO_API_KEY` on the server. It neve
 ## Project structure
 
 ```
-index.html          the whole frontend (leaderboard, X-ray, share buttons, themes)
-api/                Vercel serverless functions (routes above)
-lib/coingecko.js    CoinGecko client, pool/token resolution, trending pools
-lib/trades.js       24h trade sampling over 12 time windows
-lib/metrics.js      the four buckets, wallet labels, concentration
-lib/leaderboard.js  leaderboard build and arbitrage-like wallet detection
-lib/card.js         share card layouts (@vercel/og)
-lib/origin.js       base URL for function-to-function calls
-fonts/              Archivo Black and Inter (SIL Open Font License)
+index.html            the page's markup
+assets/               its styles and scripts
+  app.js              loads the data, switches between the leaderboard and an X-ray
+  leaderboard.js      draws the leaderboard
+  xray.js             draws an X-ray
+  share.js            the share button
+  ui.js               small building blocks the others use
+  styles.css
+api/                  Vercel serverless functions, one per route above
+lib/
+  config.js           every cut-off, reading limit and cache time
+  coingecko.js        CoinGecko client: the endpoints, retries and timeouts
+  trades.js           reads 24 hours of trades over 12 time windows
+  metrics.js          the four buckets, wallet labels, concentration
+  leaderboard.js      builds the leaderboard, finds arbitrage-like wallets
+  xray.js             builds an X-ray
+  card.js             share card layouts (@vercel/og)
+  cache.js, http.js   caching, errors and other plumbing for the functions
+shared/format.js      wording and formatting used by both the page and the share cards
+test/                 automated tests (`npm test`)
+fonts/                Archivo Black and Inter (SIL Open Font License)
 ```
 
 ## Limits
