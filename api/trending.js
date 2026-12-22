@@ -1,12 +1,14 @@
-// GET /api/trending → Solana trending pools (rank, name, address, reported 24h volume, liquidity)
-const { trendingPools } = require("../lib/coingecko");
+// GET /api/trending → Solana's trending pools as CoinGecko lists them, with nothing worked out yet.
+import { getTrendingPools } from "../lib/coingecko.js";
+import { ATTRIBUTION, CACHE } from "../lib/config.js";
+import { cacheFor, endpoint } from "../lib/http.js";
 
-module.exports = async (req, res) => {
-  try {
-    const pools = await trendingPools();
-    res.setHeader("Cache-Control", "s-maxage=600, stale-while-revalidate=300");
-    return res.status(200).json({ pools, generatedAt: new Date().toISOString(), attribution: "Powered by CoinGecko API" });
-  } catch (e) {
-    return res.status(502).json({ error: String(e.message || e) });
-  }
-};
+export default endpoint(async (req, res) => {
+  const pools = await getTrendingPools();
+  cacheFor(res, CACHE.trending);
+  res.status(200).json({
+    pools,
+    generatedAt: new Date().toISOString(),
+    attribution: ATTRIBUTION,
+  });
+});

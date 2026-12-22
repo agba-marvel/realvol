@@ -1,15 +1,13 @@
-// GET /api/leaderboard → Solana trending pools re-ranked by estimated real volume.
-const { buildLeaderboard } = require("../lib/leaderboard");
+// GET /api/leaderboard → Solana's trending pools, ranked by how much of their volume is real.
+import { LoadingCache } from "../lib/cache.js";
+import { CACHE } from "../lib/config.js";
+import { cacheFor, endpoint } from "../lib/http.js";
+import { buildLeaderboard } from "../lib/leaderboard.js";
 
-let cached = null;
-const TTL = 20 * 60 * 1000;
+const cache = new LoadingCache({ ttlSeconds: CACHE.leaderboard.fresh });
 
-module.exports = async (req, res) => {
-  try {
-    if (!cached || Date.now() - cached.at > TTL) cached = { at: Date.now(), body: await buildLeaderboard() };
-    res.setHeader("Cache-Control", "s-maxage=1200, stale-while-revalidate=1800");
-    return res.status(200).json(cached.body);
-  } catch (e) {
-    return res.status(502).json({ error: String(e.message || e) });
-  }
-};
+export default endpoint(async (req, res) => {
+  const board = await cache.get("leaderboard", buildLeaderboard);
+  cacheFor(res, CACHE.leaderboard);
+  res.status(200).json(board);
+});

@@ -2,8 +2,15 @@
   "name": "realvol",
   "private": true,
   "description": "How much of Solana's trending volume is real?",
+  "type": "module",
   "engines": {
     "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "prettier": {
+    "printWidth": 100
   },
   "dependencies": {
     "@vercel/og": "^0.6.8"
