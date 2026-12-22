@@ -1,0 +1,829 @@
+/* ---------- Colours and type ----------
+   The dark theme swaps the values behind the same names, so nothing below mentions a theme. */
+:root {
+  --page: #e4eaf0; /* cool lightbox grey */
+  --sheet: #f8fafc;
+  --ink: #122033;
+  --dim: #5b6878;
+  --rule: #cfd8e2;
+  --link: #1f5fbf;
+  --placeholder: #8794a3;
+  --shimmer: #dfe6ee;
+
+  /* The four buckets. These mean the same thing everywhere volume is shown. */
+  --organic: #2e8b57;
+  --concentrated: #c98a10;
+  --round-trip: #d2352b;
+  --flagged: #6a57c9;
+
+  --red-tag: #fbe3e1;
+  --red-tag-text: #a3231b;
+  --amber-tag: #f8edd5;
+  --amber-tag-text: #8a5e07;
+
+  --display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+html[data-theme="dark"] {
+  --page: #0c1624;
+  --sheet: #132134;
+  --ink: #e4ecf5;
+  --dim: #8d9eb3;
+  --rule: #23364d;
+  --link: #86b4ff;
+  --shimmer: #2d4560;
+
+  --organic: #3dbe7c;
+  --concentrated: #e5a930;
+  --round-trip: #f2594d;
+  --flagged: #9c8bf2;
+
+  --red-tag: #3a1b1d;
+  --red-tag-text: #ff9a90;
+  --amber-tag: #33280f;
+  --amber-tag-text: #f2c266;
+
+  color-scheme: dark;
+}
+
+/* ---------- Page ---------- */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 var(--body);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 0.35s ease,
+    color 0.35s ease;
+}
+
+main {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: max(18px, env(safe-area-inset-top)) 18px 48px;
+}
+
+h2 {
+  margin: 30px 0 4px;
+  font: 700 20px/1.2 var(--display);
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.visually-hidden {
+  position: absolute;
+  left: -9999px;
+}
+
+.section-note {
+  margin: 0 0 10px;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.attribution {
+  margin: 6px 0 12px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+footer {
+  margin-top: 28px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+footer p {
+  margin: 0 0 8px;
+}
+
+/* ---------- Masthead ---------- */
+.masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.masthead small {
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.masthead-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font: 800 26px/1 var(--display);
+  font-variation-settings: "wdth" 80;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.wordmark svg {
+  display: block;
+}
+
+.theme-button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--sheet);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.theme-button svg {
+  transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+html[data-theme="dark"] .theme-button svg {
+  transform: rotate(180deg);
+}
+
+/* ---------- Search ---------- */
+.search {
+  display: flex;
+  overflow: hidden;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--sheet);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 16px var(--body); /* under 16px, iPhones zoom in on the box */
+}
+
+.search input::placeholder {
+  color: var(--placeholder);
+}
+
+.search button {
+  padding: 0 18px;
+  border: 0;
+  background: var(--ink);
+  color: var(--sheet);
+  font: 600 16px var(--body);
+}
+
+.search button:disabled {
+  opacity: 0.55;
+}
+
+/* ---------- Trending pools: a row that scrolls sideways, edge to edge ---------- */
+.trending-title {
+  margin: 16px 0 8px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.trending {
+  display: flex;
+  gap: 8px;
+  margin: 0 -18px;
+  padding: 0 18px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.trending::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 500 14px var(--body);
+  text-decoration: none;
+  transition:
+    transform 0.15s ease,
+    background-color 0.2s ease;
+}
+
+.chip b {
+  color: var(--dim);
+  font: 700 13px var(--display);
+}
+
+.chip:active {
+  transform: scale(0.95);
+}
+
+.chip[aria-current="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--sheet);
+}
+
+.chip[aria-current="true"] b {
+  color: var(--rule);
+}
+
+/* ---------- Sheets: the leaderboard and an X-ray report ---------- */
+.board,
+.report {
+  margin-top: 22px;
+  border-radius: 20px;
+  background: var(--sheet);
+  animation: rise 0.5s var(--ease-out) both;
+}
+
+.board {
+  padding: 22px 20px 10px;
+}
+
+.report {
+  padding: 22px 20px 8px;
+  box-shadow: 0 1px 0 var(--rule);
+}
+
+/* ---------- Leaderboard ---------- */
+.board > h2 {
+  margin-top: 0;
+  color: var(--dim);
+  font-size: 16px;
+}
+
+.headline {
+  max-width: 30ch;
+  margin: 10px 0 6px;
+  font: 700 22px/1.3 var(--display);
+}
+
+.board-note {
+  margin: 0 0 16px;
+  color: var(--dim);
+  font-size: 14.5px;
+}
+
+.board-footnote {
+  margin: 16px 0 8px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.row:first-of-type {
+  border-top: 1.5px solid var(--ink);
+}
+
+.row-rank {
+  grid-row: span 2;
+  font: 800 30px/1 var(--display);
+  font-variation-settings: "wdth" 75;
+}
+
+.row-name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.row-name small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.moved-up,
+.moved-down {
+  font-weight: 600;
+}
+
+.moved-up {
+  color: var(--organic);
+}
+
+.moved-down {
+  color: var(--round-trip);
+}
+
+.row-value {
+  font: 700 20px/1 var(--display);
+  text-align: right;
+}
+
+.row-value small {
+  display: block;
+  margin-top: 3px;
+  color: var(--dim);
+  font: 400 12.5px var(--body);
+}
+
+.row-bar {
+  display: flex;
+  grid-column: 2 / -1;
+  height: 8px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--rule);
+}
+
+.row-bar span {
+  height: 100%;
+  transform-origin: left;
+  animation: grow 0.8s var(--ease-out) both;
+  animation-delay: calc(0.3s + var(--stagger));
+}
+
+.multi-pool {
+  margin: 24px 0 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+
+.multi-pool h2 {
+  margin-top: 0;
+}
+
+.multi-pool-wallet {
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+}
+
+.multi-pool-wallet:first-of-type {
+  border-top: 0;
+}
+
+.multi-pool-wallet small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.multi-pool-more {
+  margin: 8px 0 10px;
+}
+
+/* ---------- X-ray report ---------- */
+.report-title {
+  margin: 0 0 8px;
+  font: 800 clamp(34px, 10vw, 52px) / 0.95 var(--display);
+  font-variation-settings: "wdth" 78;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.report-details {
+  margin: 0;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.claim {
+  margin: 26px 0 6px;
+}
+
+.reported {
+  display: inline-block;
+  color: var(--dim);
+  font: 600 20px/1.2 var(--display);
+}
+
+/* The strike-through is a background, so it can be drawn from left to right. */
+.reported s {
+  background: linear-gradient(var(--round-trip), var(--round-trip)) no-repeat 0 55% / 0 2px;
+  text-decoration: none;
+  animation: strike 0.5s 0.35s ease-out forwards;
+}
+
+.real-volume {
+  margin: 6px 0 4px;
+  font: 800 clamp(52px, 16vw, 84px) / 0.92 var(--display);
+  font-variation-settings: "wdth" 75;
+  letter-spacing: -0.03em;
+}
+
+.real-volume.good {
+  color: var(--organic);
+}
+
+.real-volume.mixed {
+  color: var(--concentrated);
+}
+
+.real-volume.poor {
+  color: var(--round-trip);
+}
+
+.real-share {
+  margin: 0;
+  font-size: 15px;
+}
+
+/* The scan: the four buckets as one ribbon. While loading, it shimmers. */
+.scan {
+  position: relative;
+  display: flex;
+  height: 64px;
+  margin: 22px 0 10px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--rule);
+}
+
+.scan span {
+  height: 100%;
+  transform-origin: left;
+  animation: grow 0.9s var(--ease-out) both;
+  animation-delay: var(--stagger);
+}
+
+.scan::after {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0 3px,
+    rgba(255, 255, 255, 0.14) 3px 4px
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.scan.loading {
+  background: linear-gradient(90deg, var(--rule) 0%, var(--shimmer) 40%, var(--rule) 80%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+.verdict {
+  max-width: 34ch;
+  margin: 18px 0 22px;
+  font: 600 19px/1.35 var(--display);
+  animation: fade 0.6s 0.9s both;
+}
+
+.buckets {
+  border-top: 1.5px solid var(--ink);
+}
+
+.bucket {
+  border-bottom: 1px solid var(--rule);
+}
+
+.bucket summary {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.bucket summary::-webkit-details-marker {
+  display: none;
+}
+
+.bucket p {
+  max-width: 60ch;
+  margin: 0 0 14px 26px;
+  color: var(--dim);
+  font-size: 14px;
+  animation: fade 0.3s both;
+}
+
+.bucket-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.bucket-name {
+  font-weight: 600;
+}
+
+.bucket-name small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.bucket[open] .bucket-name small::after {
+  content: " (tap to close)";
+}
+
+.bucket-share {
+  font: 700 24px/1 var(--display);
+  text-align: right;
+}
+
+.wallet {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+
+.wallet a {
+  font-weight: 600;
+}
+
+.wallet-volume {
+  font-weight: 600;
+  text-align: right;
+}
+
+.wallet-volume small {
+  display: block;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.wallet-bar {
+  display: flex;
+  grid-column: 1 / -1;
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--rule);
+}
+
+/* Buys grow from the left edge and sells from the right, so they meet. */
+.wallet-bar span {
+  height: 100%;
+  transform-origin: left;
+  animation: grow 0.8s var(--ease-out) both;
+  animation-delay: calc(0.6s + var(--stagger));
+}
+
+.wallet-bar span + span {
+  transform-origin: right;
+}
+
+.wallet-counts {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  color: var(--dim);
+  font-size: 12.5px;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.tag.round-trip {
+  background: var(--red-tag);
+  color: var(--red-tag-text);
+}
+
+.tag.arbitrage {
+  background: var(--rule);
+  color: var(--ink);
+}
+
+.tag.one-sided {
+  background: var(--amber-tag);
+  color: var(--amber-tag-text);
+}
+
+.method {
+  margin: 26px 0 14px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--rule);
+  color: var(--dim);
+  font-size: 13.5px;
+}
+
+.method p {
+  margin: 0 0 8px;
+}
+
+.back {
+  display: inline-block;
+  margin: 18px 0 0;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.notice {
+  margin-top: 22px;
+  padding: 16px;
+  border-left: 4px solid var(--round-trip);
+  border-radius: 14px;
+  background: var(--sheet);
+}
+
+/* ---------- Share button, and the card it makes ---------- */
+.share-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 18px;
+  padding: 11px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font: 600 15px var(--body);
+  cursor: pointer;
+}
+
+.share-button:disabled {
+  opacity: 0.6;
+}
+
+.share-result {
+  margin: -6px 0 18px;
+}
+
+.share-result img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+
+.share-result p {
+  margin: 6px 0 0;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.share-result .error {
+  color: var(--round-trip);
+}
+
+/* ---------- Motion ---------- */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes strike {
+  to {
+    background-size: 100% 2px;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .reported s {
+    background-size: 100% 2px;
+  }
+}
+
+/* ---------- Screen sizes and pointers ---------- */
+
+/* Small phones: drop the tagline so the masthead doesn't crowd. */
+@media (max-width: 379px) {
+  .masthead small {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: 34px 1fr auto;
+    gap: 2px 10px;
+  }
+
+  .row-rank {
+    font-size: 26px;
+  }
+}
+
+/* Tablets and up: a wider sheet. */
+@media (min-width: 760px) {
+  main {
+    max-width: 720px;
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+
+  .board,
+  .report {
+    padding: 28px 30px 12px;
+  }
+
+  .trending {
+    margin: 0 -24px;
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+}
+
+/* Mouse or trackpad: every trending pool in view, as sideways scrolling is easy to miss there. */
+@media (hover: hover) and (pointer: fine) {
+  .trending {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0 0 4px;
+    overflow: visible;
+  }
+
+  .chip:hover {
+    border-color: var(--ink);
+  }
+
+  .row {
+    border-radius: 8px;
+    transition: background-color 0.15s ease;
+  }
+
+  .row:hover {
+    background: var(--page);
+  }
+
+  .share-button:hover,
+  .search button:hover {
+    filter: brightness(1.12);
+  }
+
+  .bucket summary:hover .bucket-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}

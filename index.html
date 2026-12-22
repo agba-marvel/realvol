@@ -1,491 +1,129 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>RealVol: how much of a Solana token's volume is real?</title>
-<meta name="description" content="Paste any Solana token or pool. RealVol splits its last 24 hours of trading into organic, concentrated, round-trip and flagged volume.">
-<meta name="theme-color" content="#E4EAF0">
-<meta property="og:title" content="RealVol: how much of Solana's trending volume is real?">
-<meta property="og:description" content="Today's trending Solana pools, re-ranked by how much of their volume is real. Paste any token to X-ray it.">
-<meta property="og:image" content="https://realvol.vercel.app/api/card">
-<meta property="og:url" content="https://realvol.vercel.app/">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://realvol.vercel.app/api/card">
-<script>
-(function(){var t;try{t=localStorage.getItem("realvol-theme")}catch(e){}
-if(!t)t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";
-document.documentElement.dataset.theme=t;})();
-</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
-:root{
-  --film:#E4EAF0;      /* page: cool lightbox grey */
-  --sheet:#F8FAFC;     /* report sheet */
-  --ink:#122033;       /* text */
-  --dim:#5B6878;       /* secondary text */
-  --rule:#CFD8E2;
-  --organic:#2E8B57; --conc:#C98A10; --rt:#D2352B; --flag:#6A57C9;
-  --link:#1F5FBF;
-  --rt-bg:#FBE3E1; --rt-fg:#A3231B; --one-bg:#F8EDD5; --one-fg:#8A5E07; --shine:#dfe6ee;
-  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
-  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
-}
-html[data-theme="dark"]{
-  --film:#0C1624; --sheet:#132134; --ink:#E4ECF5; --dim:#8D9EB3; --rule:#23364D;
-  --organic:#3DBE7C; --conc:#E5A930; --rt:#F2594D; --flag:#9C8BF2; --link:#86B4FF;
-  --rt-bg:#3A1B1D; --rt-fg:#FF9A90; --one-bg:#33280F; --one-fg:#F2C266; --shine:#2D4560;
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-body{transition:background-color .35s ease,color .35s ease}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--film);color:var(--ink);font:16px/1.5 var(--body);font-variant-numeric:tabular-nums}
-main{max-width:600px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 18px 48px}
-a{color:var(--link);text-underline-offset:2px}
-:focus-visible{outline:3px solid var(--link);outline-offset:2px;border-radius:4px}
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>RealVol: how much of a Solana token's volume is real?</title>
+    <meta
+      name="description"
+      content="Paste any Solana token or pool. RealVol splits its last 24 hours of trading into organic, concentrated, round-trip and flagged volume."
+    />
+    <meta name="theme-color" content="#E4EAF0" />
+    <meta property="og:title" content="RealVol: how much of Solana's trending volume is real?" />
+    <meta
+      property="og:description"
+      content="Today's trending Solana pools, re-ranked by how much of their volume is real. Paste any token to X-ray it."
+    />
+    <meta property="og:image" content="https://realvol.vercel.app/api/card" />
+    <meta property="og:url" content="https://realvol.vercel.app/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://realvol.vercel.app/api/card" />
 
-/* masthead */
-.mast{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.wordmark{cursor:pointer;font:800 26px/1 var(--display);font-variation-settings:"wdth" 80;letter-spacing:-.01em;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:8px}
-.wordmark svg{display:block}
-.mast small{color:var(--dim);font-size:13px}
-.mast-r{display:flex;align-items:center;gap:12px}
-.theme{width:40px;height:40px;border-radius:12px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);display:grid;place-items:center;cursor:pointer}
-.theme svg{transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
-html[data-theme="dark"] .theme svg{transform:rotate(180deg)}
-.report{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
-@keyframes rise{from{opacity:0;transform:translateY(14px)}}
-.verdict{animation:fade .6s .9s both}
-@keyframes fade{from{opacity:0}}
-.bs i{transform-origin:left;animation:grow .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.6s + var(--d,0s))}
-.bs i+i{transform-origin:right}
-.part p{animation:fade .3s both}
-.reported s{background:linear-gradient(var(--rt),var(--rt)) no-repeat 0 55%/0 2px;text-decoration:none;animation:strike .5s .35s ease-out forwards}
-@keyframes strike{to{background-size:100% 2px}}
+    <script>
+      // Runs before anything is drawn, so nobody who prefers dark mode gets a white flash first.
+      (function () {
+        var theme;
+        try {
+          theme = localStorage.getItem("realvol-theme");
+        } catch (error) {}
+        if (!theme) theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
 
-/* search */
-.search{display:flex;background:var(--sheet);border:1.5px solid var(--ink);border-radius:14px;overflow:hidden}
-.search input{flex:1;min-width:0;border:0;background:transparent;padding:14px;font:16px var(--body);color:var(--ink)}
-.search input::placeholder{color:#8794a3}
-.search button{border:0;background:var(--ink);color:var(--sheet);font:600 16px var(--body);padding:0 18px}
-.search button:disabled{opacity:.55}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="/assets/styles.css" />
 
-/* trending strip */
-.strip-h{font-size:13px;color:var(--dim);margin:16px 0 8px}
-.strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:0 -18px;padding-left:18px;padding-right:18px;scrollbar-width:none}
-.strip::-webkit-scrollbar{display:none}
-.tp{flex:none;display:flex;align-items:baseline;gap:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--sheet);color:var(--ink);font:500 14px var(--body);text-decoration:none}
-.tp b{font:700 13px var(--display);color:var(--dim)}
-.tp[aria-current="true"]{border-color:var(--ink);background:var(--ink);color:var(--sheet)}
-.tp[aria-current="true"] b{color:var(--rule)}
-.tp{transition:transform .15s ease,background-color .2s ease}.tp:active{transform:scale(.95)}
+    <!-- app.js imports these. Naming them here lets the browser fetch them all at once. -->
+    <link rel="modulepreload" href="/assets/leaderboard.js" />
+    <link rel="modulepreload" href="/assets/share.js" />
+    <link rel="modulepreload" href="/assets/ui.js" />
+    <link rel="modulepreload" href="/assets/xray.js" />
+    <link rel="modulepreload" href="/shared/format.js" />
+    <script type="module" src="/assets/app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="masthead">
+        <a class="wordmark" href="/">
+          <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+            <rect
+              x="1"
+              y="5"
+              width="24"
+              height="16"
+              rx="4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            />
+            <rect x="4" y="8" width="10" height="10" rx="1.5" fill="#2E8B57" />
+            <rect x="14" y="8" width="3" height="10" fill="#C98A10" />
+            <rect x="17" y="8" width="5" height="10" rx="1.5" fill="#D2352B" />
+          </svg>
+          RealVol
+        </a>
+        <div class="masthead-tools">
+          <small>Solana volume X-ray</small>
+          <button class="theme-button" id="theme" type="button" aria-label="Switch to dark mode">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
+      </header>
 
-/* report */
-.report{margin-top:22px;background:var(--sheet);border-radius:20px;padding:22px 20px 8px;box-shadow:0 1px 0 var(--rule)}
-.pool{font:800 clamp(34px,10vw,52px)/.95 var(--display);font-variation-settings:"wdth" 78;letter-spacing:-.02em;margin:0 0 8px;overflow-wrap:anywhere}
-.where{color:var(--dim);font-size:14px;margin:0}
+      <form class="search" id="search" role="search">
+        <label class="visually-hidden" for="address">Solana token or pool address</label>
+        <input
+          id="address"
+          placeholder="Paste a token or pool address"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+        />
+        <button id="submit">X-ray</button>
+      </form>
 
-.claim{margin:26px 0 6px}
-.reported{font:600 20px/1.2 var(--display);color:var(--dim);position:relative;display:inline-block}
+      <p class="trending-title">Or pick one that's trending on Solana right now</p>
+      <nav class="trending" id="trending" aria-label="Trending Solana pools">
+        <span class="chip">Loading trending pools…</span>
+      </nav>
 
-.real{font:800 clamp(52px,16vw,84px)/.92 var(--display);font-variation-settings:"wdth" 75;letter-spacing:-.03em;margin:6px 0 4px}
-.real-sub{font-size:15px;color:var(--ink);margin:0}
+      <section id="xray" aria-live="polite"></section>
 
-/* the scan: one ribbon, the memorable element */
-.scan{position:relative;display:flex;height:64px;border-radius:10px;overflow:hidden;margin:22px 0 10px;background:var(--rule)}
-.scan span{height:100%;transform-origin:left;animation:grow .9s cubic-bezier(.2,.7,.2,1) both}
-.scan span:nth-child(2){animation-delay:.08s}.scan span:nth-child(3){animation-delay:.16s}.scan span:nth-child(4){animation-delay:.24s}
-.scan::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(255,255,255,.14) 3px 4px);pointer-events:none}
-@keyframes grow{from{transform:scaleX(0)}}
-.scan.loading{background:linear-gradient(90deg,var(--rule) 0%,var(--shine) 40%,var(--rule) 80%);background-size:200% 100%;animation:sweep 1.4s linear infinite}
-@keyframes sweep{to{background-position:-200% 0}}
+      <section class="board" id="board" aria-live="polite">
+        <h2>Trending, re-ranked by how real the volume is</h2>
+        <div id="board-content">
+          <p class="board-note">
+            Reading the trades behind all 20 trending Solana pools. The first load takes up to 30
+            seconds.
+          </p>
+          <div class="scan loading"></div>
+        </div>
+      </section>
 
-.verdict{font:600 19px/1.35 var(--display);margin:18px 0 22px;max-width:34ch}
-
-/* breakdown */
-.parts{border-top:1.5px solid var(--ink)}
-.part{border-bottom:1px solid var(--rule)}
-.part summary{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:12px;padding:14px 0;cursor:pointer;list-style:none}
-.part summary::-webkit-details-marker{display:none}
-.sw{width:14px;height:14px;border-radius:4px}
-.pname{font-weight:600}
-.pname small{display:block;font-weight:400;color:var(--dim);font-size:13px}
-.pval{font:700 24px/1 var(--display);text-align:right}
-.part p{margin:0 0 14px 26px;color:var(--dim);font-size:14px;max-width:60ch}
-.part[open] .pname small::after{content:" (tap to close)"}
-
-h2{font:700 20px/1.2 var(--display);margin:30px 0 4px}
-.h2-sub{color:var(--dim);font-size:14px;margin:0 0 10px}
-
-/* wallets */
-.w{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--rule)}
-.w a{font-weight:600}
-.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;margin-left:6px;vertical-align:1px}
-.tag.rt{background:var(--rt-bg);color:var(--rt-fg)}.tag.arb{background:var(--rule);color:var(--ink)}.tag.one{background:var(--one-bg);color:var(--one-fg)}
-.wv{text-align:right;font-weight:600}
-.wv small{display:block;font-weight:400;color:var(--dim);font-size:13px}
-.bs{grid-column:1/-1;display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--rule);margin-top:6px}
-.bs i{display:block;height:100%}
-.bsl{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim)}
-
-.method{margin:26px 0 14px;padding:14px 0 0;border-top:1px solid var(--rule);font-size:13.5px;color:var(--dim)}
-.method p{margin:0 0 8px}
-
-.msg{margin-top:22px;padding:16px;border-radius:14px;background:var(--sheet);border-left:4px solid var(--rt)}
-.msg.wait{border-left-color:var(--ink)}
-.empty{margin-top:26px;color:var(--dim);font-size:15px;max-width:44ch}
-
-/* leaderboard */
-.board{margin-top:22px;background:var(--sheet);border-radius:20px;padding:22px 20px 10px;animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
-.board > h2:first-child{margin-top:0;font-size:16px;color:var(--dim)}
-.headline{font:700 22px/1.3 var(--display);margin:10px 0 6px;max-width:30ch}
-.sub2{color:var(--dim);font-size:14.5px;margin:0 0 16px}
-.row{display:grid;grid-template-columns:44px 1fr auto;gap:2px 12px;align-items:center;padding:14px 0;border-top:1px solid var(--rule);color:var(--ink);text-decoration:none}
-.row:first-of-type{border-top:1.5px solid var(--ink)}
-.rk{font:800 30px/1 var(--display);font-variation-settings:"wdth" 75;grid-row:span 2}
-.rn{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rn small{display:block;font-weight:400;font-size:13px;color:var(--dim);white-space:normal}
-.up{color:var(--organic);font-weight:600}.down{color:var(--rt);font-weight:600}
-.rv{text-align:right;font:700 20px/1 var(--display)}
-.rv small{display:block;font:400 12.5px var(--body);color:var(--dim);margin-top:3px}
-.mini{grid-column:2/-1;display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--rule);margin-top:6px}
-.mini i{display:block;height:100%;transform-origin:left;animation:grow .8s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.3s + var(--d,0s))}
-.multi{margin:24px 0 8px;padding-top:14px;border-top:1px solid var(--rule)}
-.mw{padding:10px 0;border-top:1px solid var(--rule);font-size:14px}
-.mw:first-of-type{border-top:0}
-.mw small{display:block;color:var(--dim);font-size:13px}
-.sharebtn{display:inline-flex;align-items:center;gap:8px;margin:4px 0 18px;padding:11px 16px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);font:600 15px var(--body);cursor:pointer}
-.sharebtn:disabled{opacity:.6}
-.shareout{margin:-6px 0 18px}
-.shareout img{width:100%;border-radius:12px;display:block;border:1px solid var(--rule)}
-.shareout p{font-size:13px;color:var(--dim);margin:6px 0 0}
-.back{display:inline-block;margin:18px 0 0;font-weight:600;text-decoration:none}
-footer{margin-top:28px;font-size:13px;color:var(--dim)}
-footer p{margin:0 0 8px}
-.attr{font-size:13px;color:var(--dim);margin:6px 0 12px}
-
-/* small phones (iPhone SE, 320–380px): drop the tagline so the masthead doesn't crowd */
-@media (max-width:379px){.mast small{display:none}.rk{font-size:26px}.row{grid-template-columns:34px 1fr auto;gap:2px 10px}}
-/* long pool names wrap instead of being cut off */
-.rn{white-space:normal;overflow-wrap:anywhere}
-/* tablets and up: a wider sheet */
-@media (min-width:760px){main{max-width:720px;padding-left:24px;padding-right:24px}.report,.board{padding:28px 30px 12px}.strip{margin:0 -24px;padding-left:24px;padding-right:24px}}
-/* mouse and trackpad: every trending pool visible (no hidden sideways scroll), hover feedback */
-@media (hover:hover) and (pointer:fine){
-  .strip{flex-wrap:wrap;overflow:visible;margin:0;padding:0 0 4px}
-  .tp:hover{border-color:var(--ink)}
-  .row{border-radius:8px;transition:background-color .15s ease}
-  .row:hover{background:var(--film)}
-  .sharebtn:hover,.search button:hover{filter:brightness(1.12)}
-  .part summary:hover .pname{text-decoration:underline;text-underline-offset:3px}
-}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.reported s{background-size:100% 2px}}
-</style>
-</head>
-<body>
-<main>
-  <header class="mast">
-    <a class="wordmark" href="/">
-      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="5" width="24" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="8" width="10" height="10" rx="1.5" fill="#2E8B57"/><rect x="14" y="8" width="3" height="10" fill="#C98A10"/><rect x="17" y="8" width="5" height="10" rx="1.5" fill="#D2352B"/></svg>
-      RealVol
-    </a>
-    <div class="mast-r">
-      <small>Solana volume X-ray</small>
-      <button class="theme" id="theme" type="button" aria-label="Switch to dark mode">
-        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
-      </button>
-    </div>
-  </header>
-
-  <form class="search" id="f" role="search">
-    <label for="addr" class="sr" style="position:absolute;left:-9999px">Solana token or pool address</label>
-    <input id="addr" placeholder="Paste a token or pool address" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <button id="go">X-ray</button>
-  </form>
-
-  <p class="strip-h">Or pick one that's trending on Solana right now</p>
-  <nav class="strip" id="strip" aria-label="Trending Solana pools"><span class="tp">Loading trending pools…</span></nav>
-
-  <section id="out" aria-live="polite"></section>
-  <section id="board" class="board" aria-live="polite">
-    <h2>Trending, re-ranked by how real the volume is</h2>
-    <p class="sub2">Reading the trades behind all 20 trending Solana pools. The first load takes up to 30 seconds.</p>
-    <div class="scan loading"></div>
-  </section>
-
-  <footer>
-    <p>Round-trip volume is a signal of wash trading, not proof of it. Bots that spread trades across many wallets slip through, so the suspicious share shown here is a minimum.</p>
-    <p class="attr">Powered by <a href="https://www.coingecko.com/en/api?utm_source=realvol&utm_medium=referral" target="_blank" rel="noopener">CoinGecko API</a></p>
-  </footer>
-</main>
-
-<script>
-const $ = (s) => document.querySelector(s);
-const usd = (n) => "$" + Math.round(n || 0).toLocaleString("en-US");
-const usdShort = (n) => n >= 1e6 ? "$" + (n / 1e6).toFixed(n >= 1e7 ? 1 : 2) + "M" : n >= 1e4 ? "$" + Math.round(n / 1e3) + "K" : usd(n);
-const short = (a) => a.slice(0, 4) + "…" + a.slice(-4);
-function el(tag, attrs = {}, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null) continue;
-    if (k === "class") e.className = v; else if (k === "style") e.style.cssText = v; else e.setAttribute(k, v);
-  }
-  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
-  return e;
-}
-
-let trending = [], current = null;
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function setTheme(t, save) {
-  document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]').content = t === "dark" ? "#0C1624" : "#E4EAF0";
-  $("#theme").setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
-  if (save) try { localStorage.setItem("realvol-theme", t); } catch {}
-}
-setTheme(document.documentElement.dataset.theme, false);
-$("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark", true));
-
-function countUp(node, to, fmt, ms = 1100) {
-  if (reduce) { node.textContent = fmt(to); return; }
-  const t0 = performance.now();
-  const step = (t) => {
-    const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
-    node.textContent = fmt(to * e);
-    if (k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-function paintStrip() {
-  const box = $("#strip"); box.innerHTML = "";
-  for (const p of trending) {
-    const a = el("a", { class: "tp", href: "?address=" + encodeURIComponent(p.address), "aria-current": p.address === current ? "true" : null },
-      el("b", {}, p.rank), p.name.replace(/ \/ SOL$/, ""));
-    a.addEventListener("click", (ev) => { ev.preventDefault(); run(p.address); });
-    box.append(a);
-  }
-}
-
-async function loadTrending() {
-  try {
-    const r = await fetch("/api/trending"); const j = await r.json();
-    if (!r.ok) throw new Error(j.error);
-    trending = j.pools || []; paintStrip();
-  } catch { $("#strip").innerHTML = '<span class="tp">Trending pools didn\'t load. Paste an address instead.</span>'; }
-}
-
-let board = null;
-async function loadBoard() {
-  try {
-    const r = await fetch("/api/leaderboard"); const j = await r.json();
-    if (!r.ok) throw new Error(j.error || "The leaderboard didn't load.");
-    board = j; renderBoard(j);
-  } catch (e) {
-    const b = $("#board"); b.innerHTML = "";
-    b.append(el("h2", {}, "Trending, re-ranked by how real the volume is"), el("div", { class: "msg" }, e.message + " Refresh to try again."));
-  }
-}
-
-function renderBoard(j) {
-  const b = $("#board"); b.innerHTML = "";
-  const s = j.summary, drop = s.biggestDrop;
-  b.append(el("h2", {}, "Trending, re-ranked by how real the volume is"),
-    el("p", { class: "headline" }, `${s.heavyRoundTrip} of the top ${s.pools} trending Solana pools had at least a quarter of their volume going round-trip.`),
-    el("p", { class: "sub2" }, drop && drop.rankChange < 0 ? `${drop.name.replace(/ \/ SOL$/, "")} is trending #${drop.trendingRank} but ranks #${drop.realRank} for real volume. ` : "",
-      "Tap any pool for its full X-ray."),
-    ...shareButton("Share today's report card", "/api/card",
-      `${s.heavyRoundTrip} of the top ${s.pools} trending Solana pools had a quarter or more of their volume going round-trip today.`, "https://realvol.vercel.app"));
-  const nameCount = {}, nameDexCount = {};
-  j.pools.forEach((r) => { nameCount[r.name] = (nameCount[r.name] || 0) + 1; const k = r.name + "|" + r.dex; nameDexCount[k] = (nameDexCount[k] || 0) + 1; });
-  const dexName = (d) => (d || "").replace(/[-_]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-  const label = (r) => {
-    const base = r.name.replace(/ \/ SOL$/, "");
-    if (nameCount[r.name] < 2) return base;
-    return nameDexCount[r.name + "|" + r.dex] > 1 || !r.dex ? `${base} (pool ${r.address.slice(0, 4)})` : `${base} (${dexName(r.dex)})`;
-  };
-  j.pools.forEach((r, i) => {
-    const a = el("a", { class: "row", href: "?address=" + encodeURIComponent(r.address) });
-    a.addEventListener("click", (ev) => { ev.preventDefault(); run(r.address); });
-    if (r.error) { a.append(el("span", { class: "rk" }, "–"), el("span", { class: "rn" }, r.name, el("small", {}, "Couldn't read this pool's trades.")), el("span", {})); b.append(a); return; }
-    const ch = r.rankChange;
-    a.append(
-      el("span", { class: "rk" }, r.realRank),
-      el("span", { class: "rn" }, label(r),
-        el("small", {}, `Trending #${r.trendingRank} `, ch > 0 ? el("span", { class: "up" }, `↑${ch}`) : ch < 0 ? el("span", { class: "down" }, `↓${-ch}`) : "", `, ${r.buckets.roundTrip}% round-trip`)),
-      el("span", { class: "rv" }, "≈ " + usdShort(r.realUsdEstimate), el("small", {}, r.realPct + "% real")),
-      el("span", { class: "mini" },
-        [["organic", "var(--organic)"], ["concentrated", "var(--conc)"], ["roundTrip", "var(--rt)"], ["flagged", "var(--flag)"]].map(([k, c]) =>
-          el("i", { style: `width:${r.buckets[k]}%;background:${c};--d:${i * 0.04}s` }))));
-    b.append(a);
-  });
-  const bigMulti = j.multiPoolWallets.filter((w) => w.roundTripUsd >= 1000);
-  if (bigMulti.length) {
-    b.append(el("div", { class: "multi" },
-      el("h2", { style: "margin-top:0" }, "Same wallets, many pools"),
-      el("p", { class: "h2-sub" }, `Wallets that traded back and forth in ${j.rules.multiPoolMinPools} or more of today's trending pools. A wallet doing this in ${j.rules.arbitrageMinPools}+ pools is most likely an arbitrage bot, so RealVol doesn't count it as round-trip. Check any of them on Solscan.`),
-      bigMulti.slice(0, 5).map((w) => el("div", { class: "mw" },
-        el("a", { href: "https://solscan.io/account/" + w.address, target: "_blank", rel: "noopener" }, short(w.address)),
-        ` traded back and forth in ${w.pools} pools (${usd(w.roundTripUsd)})`, w.arbitrageLike ? el("span", { class: "tag arb" }, "arbitrage-like") : null,
-        el("small", {}, w.poolNames.map((n) => n.replace(/ \/ SOL$/, "")).join(", ")))),
-      (j.multiPoolWalletCount || 0) > 5 ? el("p", { class: "h2-sub", style: "margin-top:8px" }, `Showing 5 of the ${j.multiPoolWalletCount} wallets that did this in 3+ pools today.`) : null));
-  }
-  b.append(el("p", { class: "muted", style: "font-size:13px;color:var(--dim);margin:16px 0 8px" },
-    `Updated ${new Date(j.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}. Ranked by the share of each pool's volume that's real (not round-trip or flagged); ≈ dollars = reported 24h volume × that share. Busy pools are sampled, so open a pool's X-ray for the full read.`), attribution());
-}
-
-function showBoard() {
-  current = null; paintStrip();
-  history.replaceState(null, "", "/");
-  $("#out").innerHTML = ""; $("#board").hidden = false; $("#addr").value = "";
-  if (!board) loadBoard();
-  scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-}
-
-async function run(address) {
-  address = address.trim();
-  if (!address) { $("#addr").focus(); return; }
-  current = address; $("#addr").value = address; paintStrip();
-  history.replaceState(null, "", "?address=" + encodeURIComponent(address));
-  $("#go").disabled = true;
-  $("#board").hidden = true;
-  const out = $("#out"); out.innerHTML = "";
-  out.append(el("div", { class: "report" },
-    el("p", { class: "where" }, "Reading the last 24 hours of trades in 12 slices. Busy tokens take up to 20 seconds."),
-    el("div", { class: "scan loading" })));
-  try {
-    const r = await fetch("/api/xray?address=" + encodeURIComponent(address));
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error || "The X-ray didn't finish. Try again.");
-    current = j.pool.address; paintStrip();
-    render(j);
-  } catch (e) {
-    out.innerHTML = ""; out.append(el("div", { class: "msg" }, e.message), backLink());
-  } finally { $("#go").disabled = false; }
-}
-
-function shareButton(label, imgPath, text, link) {
-  const out = el("div", { class: "shareout" });
-  const btn = el("button", { class: "sharebtn", type: "button" },
-    el("svg", { width: 16, height: 16, viewBox: "0 0 16 16", "aria-hidden": "true" }), label);
-  btn.querySelector("svg").innerHTML = '<path d="M8 1v9M4.5 4.5 8 1l3.5 3.5M2 9v5h12V9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>';
-  btn.addEventListener("click", async () => {
-    const was = btn.lastChild.textContent;
-    btn.disabled = true; btn.lastChild.textContent = "Making the card…";
-    try {
-      const r = await fetch(imgPath);
-      if (!r.ok) throw new Error("The card didn't render. Try again in a minute.");
-      const blob = await r.blob();
-      const file = new File([blob], "realvol.png", { type: "image/png" });
-      out.innerHTML = "";
-      out.append(el("img", { src: URL.createObjectURL(blob), alt: text }), el("p", {}, "Press and hold the image to save it, or use the share sheet."));
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try { await navigator.share({ files: [file], text: text + "\n" + link }); } catch (e) { if (e.name !== "AbortError") throw e; }
-      }
-    } catch (e) {
-      out.innerHTML = ""; out.append(el("p", { style: "color:var(--rt)" }, e.message));
-    } finally { btn.disabled = false; btn.lastChild.textContent = was; }
-  });
-  return [btn, out];
-}
-
-const CG_URL = "https://www.coingecko.com/en/api?utm_source=realvol&utm_medium=referral";
-function attribution() {
-  return el("p", { class: "attr" }, "Powered by ", el("a", { href: CG_URL, target: "_blank", rel: "noopener" }, "CoinGecko API"));
-}
-
-function backLink() {
-  const a = el("a", { class: "back", href: "/" }, "← All trending pools, ranked by real volume");
-  a.addEventListener("click", (ev) => { ev.preventDefault(); showBoard(); });
-  return a;
-}
-
-function verdict(m) {
-  const b = m.buckets, c = m.concentration;
-  if (b.roundTrip.pct >= 20)
-    return `${b.roundTrip.wallets} ${b.roundTrip.wallets === 1 ? "wallet" : "wallets"} kept buying and selling the same token, and ${b.roundTrip.pct}% of the volume went in and came straight back out.`;
-  if (c.topSharePct >= 40)
-    return `Five wallets did ${c.topSharePct}% of all the trading. Few hands, not a crowd.`;
-  if (b.roundTrip.pct >= 10)
-    return `Mostly real, but ${b.roundTrip.pct}% of the volume is wallets trading back and forth.`;
-  return "Most of this volume comes from many different wallets. It looks like a real crowd.";
-}
-
-function render(d) {
-  const m = d.metrics, b = m.buckets, s = d.sample, p = d.pool;
-  const rank = trending.find((t) => t.address === p.address);
-  const realUsd = p.reportedVolume24hUsd * m.realVolume.pct / 100;
-  const out = $("#out"); out.innerHTML = "";
-
-  const parts = [
-    ["Organic", b.organic, "var(--organic)", usd(b.organic.usd) + " from everyone else",
-      "Volume that isn't flagged, isn't round-trip, and doesn't come from the five busiest wallets."],
-    ["Concentrated", b.concentrated, "var(--conc)", "the five busiest wallets' remaining trades",
-      "Still real trading, but it comes from a handful of wallets. The five busiest did " + m.concentration.topSharePct + "% of all volume, and the busiest one alone did " + m.concentration.top1Pct + "%."],
-    ["Round-trip", b.roundTrip, "var(--rt)", b.roundTrip.wallets + " wallets trading back and forth",
-      `For every wallet with at least ${m.rules.minSide} buys and ${m.rules.minSide} sells, we count twice the smaller of what it bought and what it sold: money that went in and came straight back out. Flagged trades are left out here so nothing is counted twice.`],
-    ["Flagged", b.flagged, "var(--flag)", b.flagged.trades + " trades CoinGecko marked as anomalous",
-      "Trades CoinGecko itself flags as anomalous, for example an irregular price impact or USD size."],
-  ];
-
-  const report = el("article", { class: "report" },
-    el("h1", { class: "pool" }, p.name || "Pool"),
-    el("p", { class: "where" },
-      rank ? `Trending #${rank.rank} on Solana. ` : "",
-      d.input.type === "token" ? `Busiest of this token's ${d.input.otherPools + 1} pools. ` : "",
-      "Pool ", el("a", { href: "https://www.geckoterminal.com/solana/pools/" + p.address, target: "_blank", rel: "noopener" }, short(p.address)),
-      `, ${usdShort(p.liquidityUsd)} liquidity.`),
-
-    el("div", { class: "claim" },
-      el("div", { class: "reported" }, "Reported 24h volume ", el("s", {}, usdShort(p.reportedVolume24hUsd))),
-      el("div", { class: "real", id: "realnum", style: "color:" + (m.realVolume.pct >= 80 ? "var(--organic)" : m.realVolume.pct >= 60 ? "var(--conc)" : "var(--rt)") }, "≈ " + usdShort(realUsd)),
-      el("p", { class: "real-sub" }, `looks real. That's ${m.realVolume.pct}% of the volume.`)),
-
-    el("div", { class: "scan", role: "img", "aria-label": parts.map(([n, v]) => `${n} ${v.pct}%`).join(", ") },
-      parts.map(([, v, c]) => el("span", { style: `width:${v.pct}%;background:${c}` }))),
-
-    el("p", { class: "verdict" }, verdict(m)),
-    shareButton("Share this X-ray", "/api/card?address=" + encodeURIComponent(p.address),
-      `${(p.name || "").replace(/ \/ SOL$/, "")}: ${m.realVolume.pct}% of its 24h volume looks real.`, "https://realvol.vercel.app/?address=" + p.address),
-
-    el("div", { class: "parts" }, parts.map(([n, v, c, sub, how]) =>
-      el("details", { class: "part" },
-        el("summary", {}, el("span", { class: "sw", style: "background:" + c }), el("span", { class: "pname" }, n, el("small", {}, sub)), el("span", { class: "pval" }, v.pct + "%")),
-        el("p", {}, how)))),
-
-    el("h2", {}, "Who's trading"),
-    el("p", { class: "h2-sub" }, "The ten busiest wallets. A bar that's half green, half red means the wallet bought and sold in equal measure."),
-    m.topWallets.map((w, i) => {
-      const n = w.buys + w.sells || 1;
-      return el("div", { class: "w" },
-        el("div", {}, el("a", { href: "https://solscan.io/account/" + w.address, target: "_blank", rel: "noopener" }, short(w.address)),
-          w.label ? el("span", { class: "tag " + (w.label === "round-trip" ? "rt" : w.label === "arbitrage-like" ? "arb" : "one") }, w.label === "arbitrage-like" ? `arbitrage-like, ${w.arbitragePools} pools` : w.label) : null),
-        el("div", { class: "wv" }, usd(w.volumeUsd), el("small", {}, w.sharePct + "% of volume")),
-        el("div", { class: "bs" }, el("i", { style: `width:${100 * w.buys / n}%;background:var(--organic);--d:${i * 0.07}s` }), el("i", { style: `width:${100 * w.sells / n}%;background:var(--rt);--d:${i * 0.07}s` })),
-        el("div", { class: "bsl" }, el("span", {}, w.buys + (w.buys === 1 ? " buy" : " buys")), el("span", {}, w.sells + (w.sells === 1 ? " sell" : " sells"))));
-    }),
-
-    el("div", { class: "method" },
-      el("p", {}, `Based on ${m.tradesAnalysed.toLocaleString()} trades from ${m.uniqueWallets.toLocaleString()} wallets, taken from 12 two-hour slices of the last 24 hours. ` +
-        (s.allWindowsComplete ? "That's every trade in the period." : `${s.windowsComplete} of 12 slices were read in full; the busier ones were sampled, so the percentages are estimates.`)),
-      m.arbitrage.wallets ? el("p", {}, `${m.arbitrage.wallets} arbitrage-like ${m.arbitrage.wallets === 1 ? "wallet" : "wallets"} (${m.arbitrage.pct}% of volume) round-trip in 5 or more of today's trending pools. They aren't counted as round-trip here, because arbitrage keeps prices in line rather than faking demand.`) : null,
-      el("p", {}, `The sample holds ${usd(m.totalUsd)} of trading, ${s.coveragePct}% of the reported 24h volume. The ≈ figure applies the sample's real share to the reported volume. Updated ${new Date(d.generatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.`),
-      attribution()));
-
-  out.append(report, backLink());
-  countUp($("#realnum"), realUsd, (v) => "≈ " + usdShort(v));
-  report.querySelectorAll(".pval").forEach((node, i) => { const v = parts[i][1].pct; countUp(node, v, (x) => (Math.round(x * 10) / 10) + "%", 900); });
-  report.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-}
-
-document.querySelector(".wordmark").addEventListener("click", (e) => { e.preventDefault(); showBoard(); });
-$("#f").addEventListener("submit", (e) => { e.preventDefault(); run($("#addr").value); });
-loadTrending();
-const pre = new URLSearchParams(location.search).get("address");
-if (pre) run(pre); else loadBoard();
-</script>
-</body>
+      <footer>
+        <p>
+          Round-trip volume is a signal of wash trading, not proof of it. Bots that spread trades
+          across many wallets slip through, so the suspicious share shown here is a minimum.
+        </p>
+        <p class="attribution">
+          Powered by
+          <a
+            href="https://www.coingecko.com/en/api?utm_source=realvol&utm_medium=referral"
+            target="_blank"
+            rel="noopener"
+            >CoinGecko API</a
+          >
+        </p>
+      </footer>
+    </main>
+  </body>
 </html>
